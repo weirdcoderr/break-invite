@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Break Invite — Let's Go Now</title>
+  <style>
+    :root {
+      --bg: #fff5f8;
+      --bg-glow: #ffd9e8;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #331824;
+      --muted: #7d5466;
+      --accent: #d6336c;
+      --accent-hover: #b82558;
+      --soft: #ffe6ef;
+      --border: #f5d0de;
+      --shadow: 0 18px 42px rgba(130, 32, 70, 0.11);
+    }
+
+    /* Warm espresso & cream palette for Coffee break */
+    body.theme-coffee {
+      --bg: #fbf5ef;
+      --bg-glow: #ebd5be;
+      --card: rgba(255, 253, 251, 0.95);
+      --text: #2e1d14;
+      --muted: #755847;
+      --accent: #8c4a27;
+      --accent-hover: #70391c;
+      --soft: #f4e6d8;
+      --border: #e7d2be;
+      --shadow: 0 18px 42px rgba(78, 41, 20, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    /* Subtle ambient live aura */
+    body::before {
+      content: "";
+      position: fixed;
+      width: 420px;
+      height: 420px;
+      border-radius: 999px;
+      background: var(--bg-glow);
+      filter: blur(85px);
+      opacity: 0.55;
+      top: -120px;
+      right: -100px;
+      pointer-events: none;
+      animation: floatAura 8s ease-in-out infinite alternate;
+      transition: background 0.35s ease;
+    }
+
+    @keyframes floatAura {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-24px, 22px) scale(1.08); }
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+      animation: cardEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    @keyframes cardEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 0 rgba(214, 51, 108, 0.55);
+      animation: pulseDot 1.9s infinite;
+    }
+
+    body.theme-coffee .live-dot {
+      box-shadow: 0 0 0 0 rgba(140, 74, 39, 0.55);
+    }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(214, 51, 108, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(214, 51, 108, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(214, 51, 108, 0); }
+    }
+
+    .live-clock {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    h1 {
+      font-size: 1.82rem;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      letter-spacing: -0.015em;
+    }
+
+    p {
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 20px;
+    }
+
+    .sender-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-bottom: 20px;
+      font-size: 0.88rem;
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .sender-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sender-toggle {
+      display: inline-flex;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .sender-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    }
+
+    .sender-btn:active {
+      transform: scale(0.96);
+    }
+
+    .sender-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(214, 51, 108, 0.22);
+    }
+
+    body.theme-coffee .sender-btn.active {
+      box-shadow: 0 4px 12px rgba(140, 74, 39, 0.22);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .choice-btn {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 14px;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .choice-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      background: var(--soft);
+      box-shadow: 0 8px 20px rgba(130, 32, 70, 0.08);
+    }
+
+    .choice-btn:active {
+      transform: translateY(-1px) scale(0.98);
+    }
+
+    .choice-icon {
+      font-size: 1.65rem;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+
+    .choice-btn:hover .choice-icon {
+      transform: scale(1.12);
+    }
+
+    .choice-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .choice-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    button.primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(214, 51, 108, 0.24);
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body.theme-coffee button.primary {
+      box-shadow: 0 8px 20px rgba(140, 74, 39, 0.24);
+    }
+
+    button.primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.25) 50%, transparent 80%);
+      transform: translateX(-100%);
+      transition: transform 0.55s ease;
+    }
+
+    button.primary:hover::after {
+      transform: translateX(100%);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    button.primary:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .back-link {
+      margin-top: 14px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      transition: color 0.15s ease;
+    }
+
+    .back-link:hover {
+      color: var(--text);
+    }
+
+    .status {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.94rem;
+      display: none;
+      animation: statusPop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes statusPop {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .status.show {
+      display: block;
+    }
+
+    .status-time {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Step 1: Choose sender & break type -->
+  <main class="card" id="chooserView">
+    <div class="top-meta">
+      <span class="badge"><span class="live-dot" aria-hidden="true"></span>Quick break</span>
+      <span class="live-clock" id="clockChooser">--:--</span>
+    </div>
+
+    <h1>Hey <span class="recipient-name">Nour</span>, what's the move?</h1>
+    <p>Choose who's sending, then pick a break.</p>
+
+    <div class="sender-bar">
+      <span class="sender-label">Sending as:</span>
+      <div class="sender-toggle" role="group" aria-label="Choose who is sending">
+        <button type="button" class="sender-btn active" data-sender="Khaled">Khaled</button>
+        <button type="button" class="sender-btn" data-sender="Nour">Nour</button>
+      </div>
+    </div>
+
+    <div class="choice-grid">
+      <button type="button" class="choice-btn" id="pickCoffee">
+        <span class="choice-icon" aria-hidden="true">☕</span>
+        <span class="choice-title">Coffee break</span>
+        <span class="choice-sub">Quick recharge</span>
+      </button>
+
+      <button type="button" class="choice-btn" id="pickLunch">
+        <span class="choice-icon" aria-hidden="true">🥗</span>
+        <span class="choice-title">Lunch break</span>
+        <span class="choice-sub">Time to eat</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Step 2A: Lunch view -->
+  <main class="card hidden" id="lunchView">
+    <div class="top-meta">
+      <span class="badge"><span class="live-dot" aria-hidden="true"></span>Lunch break · From <span class="sender-name">Khaled</span></span>
+      <span class="live-clock" id="clockLunch">--:--</span>
+    </div>
+
+    <h1>Hey <span class="recipient-name">Nour</span>, let's go now.</h1>
+    <p>Yalla Bena na Lunchhhhhhhhhhh</p>
+
+    <button type="button" class="primary" id="lunchGoBtn">Let's go now</button>
+
+    <div class="status" id="lunchStatus"></div>
+
+    <button type="button" class="back-link" id="lunchBackBtn">← Change break type</button>
+  </main>
+
+  <!-- Step 2B: Coffee view -->
+  <main class="card hidden" id="coffeeView">
+    <div class="top-meta">
+      <span class="badge"><span class="live-dot" aria-hidden="true"></span>Coffee break · From <span class="sender-name">Khaled</span></span>
+      <span class="live-clock" id="clockCoffee">--:--</span>
+    </div>
+
+    <h1>Hey <span class="recipient-name">Nour</span>, coffee run?</h1>
+    <p>Yalla Bena A2ohaaaaaaaa</p>
+
+    <button type="button" class="primary" id="coffeeGoBtn">Grab a coffee now</button>
+
+    <div class="status" id="coffeeStatus"></div>
+
+    <button type="button" class="back-link" id="coffeeBackBtn">← Change break type</button>
+  </main>
+
+  <script>
+    let sender = "Khaled";
+
+    function getRecipient(currentSender) {
+      return currentSender === "Khaled" ? "Nour" : "Khaled";
+    }
+
+    function formatNow() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function updateClocks() {
+      const nowText = formatNow();
+      document.querySelectorAll(".live-clock").forEach((el) => {
+        el.textContent = nowText;
+      });
+    }
+
+    updateClocks();
+    setInterval(updateClocks, 15000);
+
+    function updateNames() {
+      const recipient = getRecipient(sender);
+
+      document.querySelectorAll(".sender-name").forEach((el) => {
+        el.textContent = sender;
+      });
+
+      document.querySelectorAll(".recipient-name").forEach((el) => {
+        el.textContent = recipient;
+      });
+
+      document.querySelectorAll(".sender-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sender === sender);
+      });
+    }
+
+    updateNames();
+
+    document.querySelectorAll(".sender-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sender = btn.dataset.sender;
+        updateNames();
+      });
+    });
+
+    const chooserView = document.getElementById("chooserView");
+    const lunchView = document.getElementById("lunchView");
+    const coffeeView = document.getElementById("coffeeView");
+    const lunchStatus = document.getElementById("lunchStatus");
+    const coffeeStatus = document.getElementById("coffeeStatus");
+
+    function showView(view, theme = "") {
+      chooserView.classList.add("hidden");
+      lunchView.classList.add("hidden");
+      coffeeView.classList.add("hidden");
+
+      lunchStatus.classList.remove("show");
+      coffeeStatus.classList.remove("show");
+
+      document.body.classList.toggle("theme-coffee", theme === "coffee");
+      view.classList.remove("hidden");
+      updateClocks();
+    }
+
+    function setLiveStatus(el, mainMessage) {
+      el.innerHTML = `${mainMessage}<span class="status-time">Sent live at ${formatNow()}</span>`;
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+    }
+
+    document.getElementById("pickLunch").addEventListener("click", () => {
+      showView(lunchView, "lunch");
+    });
+
+    document.getElementById("pickCoffee").addEventListener("click", () => {
+      showView(coffeeView, "coffee");
+    });
+
+    document.getElementById("lunchGoBtn").addEventListener("click", () => {
+      setLiveStatus(lunchStatus, `Moving—${sender} is by the exit!`);
+    });
+
+    document.getElementById("coffeeGoBtn").addEventListener("click", () => {
+      setLiveStatus(coffeeStatus, `☕ ${sender} is heading to the coffee spot!`);
+    });
+
+    document.getElementById("lunchBackBtn").addEventListener("click", () => {
+      showView(chooserView);
+    });
+
+    document.getElementById("coffeeBackBtn").addEventListener("click", () => {
+      showView(chooserView);
+    });
+  </script>
+</body>
+</html>
