@@ -73,6 +73,91 @@
       100% { transform: translate(-24px, 22px) scale(1.08); }
     }
 
+    /* Decorative floating flowers & sparkles on the main screen */
+    .flower-garden {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      transition: opacity 0.3s ease;
+    }
+
+    .flower-garden.hidden {
+      display: none;
+    }
+
+    .flower {
+      position: absolute;
+      font-size: var(--size, 1.5rem);
+      opacity: var(--op, 0.55);
+      filter: drop-shadow(0 6px 14px rgba(130, 32, 70, 0.08));
+      animation: swayFlower var(--dur, 7s) ease-in-out var(--delay, 0s) infinite alternate;
+    }
+
+    .flower.f1 { top: 9%; left: 10%; --size: 1.8rem; --op: 0.55; --dur: 7.5s; --delay: 0s; }
+    .flower.f2 { top: 16%; right: 12%; --size: 1.45rem; --op: 0.48; --dur: 6.4s; --delay: -1.5s; }
+    .flower.f3 { bottom: 14%; left: 13%; --size: 1.55rem; --op: 0.5; --dur: 8.2s; --delay: -2.4s; }
+    .flower.f4 { bottom: 11%; right: 11%; --size: 1.9rem; --op: 0.55; --dur: 7s; --delay: -0.8s; }
+    .flower.f5 { top: 48%; left: 5%; --size: 1.25rem; --op: 0.38; --dur: 9s; --delay: -3.2s; }
+    .flower.f6 { top: 44%; right: 6%; --size: 1.3rem; --op: 0.4; --dur: 8.5s; --delay: -2s; }
+    .flower.f7 { top: 24%; left: 22%; --size: 1.15rem; --op: 0.45; --dur: 5.8s; --delay: -1.1s; }
+    .flower.f8 { bottom: 24%; right: 22%; --size: 1.2rem; --op: 0.45; --dur: 6.6s; --delay: -2.7s; }
+
+    @keyframes swayFlower {
+      0% {
+        transform: translateY(0px) rotate(-6deg) scale(1);
+      }
+      100% {
+        transform: translateY(-12px) rotate(8deg) scale(1.06);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .flower.f5,
+      .flower.f6,
+      .flower.f7,
+      .flower.f8 {
+        display: none;
+      }
+      .flower {
+        --size: 1.3rem;
+        --op: 0.42;
+      }
+    }
+
+    /* Celebration burst layer when clicking "Let's go" / "Grab a coffee" */
+    .burst-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    .burst-item {
+      position: absolute;
+      bottom: -24px;
+      left: var(--x, 50%);
+      font-size: var(--bsize, 1.35rem);
+      opacity: 0;
+      animation: riseBurst var(--bdur, 1.6s) cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    }
+
+    @keyframes riseBurst {
+      0% {
+        opacity: 0;
+        transform: translateY(0) translateX(0) rotate(0deg) scale(0.7);
+      }
+      18% {
+        opacity: 0.95;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-65vh) translateX(var(--drift, 0px)) rotate(var(--rot, 24deg)) scale(1.15);
+      }
+    }
+
     .card {
       width: 100%;
       max-width: 440px;
@@ -366,6 +451,21 @@
   </style>
 </head>
 <body>
+  <!-- Decorative flowers & sparkles around the main chooser page -->
+  <div class="flower-garden" id="flowerGarden" aria-hidden="true">
+    <span class="flower f1">🌸</span>
+    <span class="flower f2">🌷</span>
+    <span class="flower f3">🌼</span>
+    <span class="flower f4">🌸</span>
+    <span class="flower f5">🌷</span>
+    <span class="flower f6">🌼</span>
+    <span class="flower f7">✨</span>
+    <span class="flower f8">🎀</span>
+  </div>
+
+  <!-- Burst layer for playful floating hearts, sparkles & treats -->
+  <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
+
   <!-- Step 1: Choose sender & break type -->
   <main class="card" id="chooserView">
     <div class="top-meta">
@@ -407,7 +507,7 @@
     </div>
 
     <h1>Hey <span class="recipient-name">Nour</span>, let's go now.</h1>
-    <p>Yalla Bena na Lunchhhhhhhhhhh</p>
+    <p>Yalla Bena Lunch 🚀🚀🚀🚀</p>
 
     <button type="button" class="primary" id="lunchGoBtn">Let's go now</button>
 
@@ -484,6 +584,24 @@
     const coffeeView = document.getElementById("coffeeView");
     const lunchStatus = document.getElementById("lunchStatus");
     const coffeeStatus = document.getElementById("coffeeStatus");
+    const flowerGarden = document.getElementById("flowerGarden");
+    const burstLayer = document.getElementById("burstLayer");
+
+    function spawnBurst(emojis) {
+      for (let i = 0; i < 14; i++) {
+        const span = document.createElement("span");
+        span.className = "burst-item";
+        span.textContent = emojis[i % emojis.length];
+        span.style.setProperty("--x", `${12 + Math.random() * 76}%`);
+        span.style.setProperty("--drift", `${(Math.random() - 0.5) * 90}px`);
+        span.style.setProperty("--rot", `${(Math.random() - 0.5) * 60}deg`);
+        span.style.setProperty("--bsize", `${1.15 + Math.random() * 0.65}rem`);
+        span.style.setProperty("--bdur", `${1.25 + Math.random() * 0.65}s`);
+        span.style.animationDelay = `${i * 0.04}s`;
+        burstLayer.appendChild(span);
+        setTimeout(() => span.remove(), 2200);
+      }
+    }
 
     function showView(view, theme = "") {
       chooserView.classList.add("hidden");
@@ -494,6 +612,7 @@
       coffeeStatus.classList.remove("show");
 
       document.body.classList.toggle("theme-coffee", theme === "coffee");
+      flowerGarden.classList.toggle("hidden", view !== chooserView);
       view.classList.remove("hidden");
       updateClocks();
     }
@@ -514,11 +633,13 @@
     });
 
     document.getElementById("lunchGoBtn").addEventListener("click", () => {
-      setLiveStatus(lunchStatus, `Moving—${sender} is by the exit!`);
+      setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
+      spawnBurst(["💖", "✨", "🌸", "🚀", "🍓"]);
     });
 
     document.getElementById("coffeeGoBtn").addEventListener("click", () => {
-      setLiveStatus(coffeeStatus, `☕ ${sender} is heading to the coffee spot!`);
+      setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
+      spawnBurst(["☕", "🤎", "✨", "🥐", "🌸"]);
     });
 
     document.getElementById("lunchBackBtn").addEventListener("click", () => {
