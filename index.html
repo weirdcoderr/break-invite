@@ -158,6 +158,162 @@
       }
     }
 
+    /* Live Incoming Notification Banner */
+    .incoming-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      width: calc(100% - 32px);
+      max-width: 440px;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.16);
+      z-index: 30;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: left;
+    }
+
+    .incoming-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .toast-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .toast-close {
+      background: none;
+      border: none;
+      font-size: 1.15rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .toast-body {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .toast-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .toast-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toast-btn {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toast-btn.accept {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .toast-btn.wait {
+      background: var(--soft);
+      color: var(--accent);
+    }
+
+    .alert-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .alert-pill.enabled {
+      background: var(--soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .form-group {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent);
+    }
+
+    .error-msg {
+      color: #c92a2a;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .user-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-size: 0.86rem;
+    }
+
+    .signout-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
     .card {
       width: 100%;
       max-width: 440px;
@@ -223,6 +379,39 @@
       0% { box-shadow: 0 0 0 0 rgba(214, 51, 108, 0.5); }
       70% { box-shadow: 0 0 0 8px rgba(214, 51, 108, 0); }
       100% { box-shadow: 0 0 0 0 rgba(214, 51, 108, 0); }
+    }
+
+    .meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .notif-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .notif-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--soft);
+    }
+
+    .notif-pill.granted {
+      background: var(--soft);
+      color: var(--accent);
+      border-color: var(--border);
     }
 
     .live-clock {
@@ -445,6 +634,103 @@
       color: var(--muted);
     }
 
+    .share-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .share-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #fff;
+      transform: translateY(-1px);
+    }
+
+    .share-btn:active {
+      transform: scale(0.98);
+    }
+
+    .sync-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .sync-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+
+    .sync-dot.connecting {
+      background: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    }
+
+    .room-copy-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.18s ease;
+    }
+
+    .room-copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--soft);
+    }
+
+    .reply-actions-inline {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
     .hidden {
       display: none;
     }
@@ -466,22 +752,58 @@
   <!-- Burst layer for playful floating hearts, sparkles & treats -->
   <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
 
-  <!-- Step 1: Choose sender & break type -->
-  <main class="card" id="chooserView">
+  <!-- Live Incoming Notification Banner -->
+  <div class="incoming-toast" id="incomingToast" role="alert">
+    <div class="toast-header">
+      <span class="toast-tag" id="toastTag">💖 Live Break Invite</span>
+      <button type="button" class="toast-close" id="toastCloseBtn" aria-label="Close">✕</button>
+    </div>
+    <div class="toast-body" id="toastBody">Nour says: Let's go now!</div>
+    <div class="toast-sub" id="toastSub">Yalla Bena Lunch 🚀🚀🚀🚀</div>
+    <div class="toast-actions" id="toastActions">
+      <button type="button" class="toast-btn accept" id="replyAcceptBtn">On my way! 💖</button>
+      <button type="button" class="toast-btn wait" id="replyWaitBtn">Give me 2 mins ⏳</button>
+    </div>
+  </div>
+
+  <!-- Step 0: Sign in with Firebase Auth -->
+  <main class="card" id="loginView">
+    <div class="top-meta">
+      <span class="badge"><span class="live-dot" aria-hidden="true"></span>Private Break Sync</span>
+      <span class="live-clock" id="clockLogin">--:--</span>
+    </div>
+
+    <h1>Sign in to Break Invite</h1>
+    <p>Log in once so your break alerts sync live across devices.</p>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="emailInput">Email</label>
+        <input type="email" id="emailInput" placeholder="khaled@example.com" required />
+      </div>
+      <div class="form-group">
+        <label for="passwordInput">Password</label>
+        <input type="password" id="passwordInput" placeholder="••••••••" required />
+      </div>
+      <div class="error-msg" id="loginError"></div>
+      <button type="submit" class="primary" id="loginSubmitBtn">Sign In</button>
+    </form>
+  </main>
+
+  <!-- Step 1: Choose break type (sender & recipient come from logged-in account) -->
+  <main class="card hidden" id="chooserView">
     <div class="top-meta">
       <span class="badge"><span class="live-dot" aria-hidden="true"></span>Quick break</span>
+      <button type="button" class="alert-pill" id="enableNotifBtn">🔔 Enable Alerts</button>
       <span class="live-clock" id="clockChooser">--:--</span>
     </div>
 
     <h1>Hey <span class="recipient-name">Nour</span>, what's the move?</h1>
-    <p>Choose who's sending, then pick a break.</p>
+    <p>Pick a break to notify <span class="recipient-name">Nour</span> right away.</p>
 
-    <div class="sender-bar">
-      <span class="sender-label">Sending as:</span>
-      <div class="sender-toggle" role="group" aria-label="Choose who is sending">
-        <button type="button" class="sender-btn active" data-sender="Khaled">Khaled</button>
-        <button type="button" class="sender-btn" data-sender="Nour">Nour</button>
-      </div>
+    <div class="user-bar">
+      <span>Signed in as <strong class="sender-name">Khaled</strong></span>
+      <button type="button" class="signout-btn" id="signOutBtn">Sign out</button>
     </div>
 
     <div class="choice-grid">
@@ -533,11 +855,42 @@
     <button type="button" class="back-link" id="coffeeBackBtn">← Change break type</button>
   </main>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
+    // Your Firebase Configuration for break-invite
+    const firebaseConfig = {
+      apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
+      authDomain: "break-invite.firebaseapp.com",
+      projectId: "break-invite",
+      storageBucket: "break-invite.firebasestorage.app",
+      messagingSenderId: "1077330103840",
+      appId: "1:1077330103840:web:0097756face94d5acff645",
+      measurementId: "G-R7MFP37LRW"
+    };
+
+    // 👇 UPDATE THESE TWO EMAILS TO MATCH YOUR FIREBASE AUTH USERS 👇
+    const USER_PROFILES = {
+      "khaled@break.app": { name: "Khaled", partnerName: "Nour" },
+      "nour@break.app": { name: "Nour", partnerName: "Khaled" }
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
     let sender = "Khaled";
+    let partnerName = "Nour";
+    let unsubscribeInvites = null;
+    let activeInviteId = null;
+    let lastNotifiedKey = null;
+    const pageLoadedAt = Date.now();
 
     function getRecipient(currentSender) {
-      return currentSender === "Khaled" ? "Nour" : "Khaled";
+      return currentSender === "Khaled" ? "Nour" : partnerName;
     }
 
     function formatNow() {
@@ -564,21 +917,11 @@
       document.querySelectorAll(".recipient-name").forEach((el) => {
         el.textContent = recipient;
       });
-
-      document.querySelectorAll(".sender-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.sender === sender);
-      });
     }
 
     updateNames();
 
-    document.querySelectorAll(".sender-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        sender = btn.dataset.sender;
-        updateNames();
-      });
-    });
-
+    const loginView = document.getElementById("loginView");
     const chooserView = document.getElementById("chooserView");
     const lunchView = document.getElementById("lunchView");
     const coffeeView = document.getElementById("coffeeView");
@@ -586,6 +929,69 @@
     const coffeeStatus = document.getElementById("coffeeStatus");
     const flowerGarden = document.getElementById("flowerGarden");
     const burstLayer = document.getElementById("burstLayer");
+    const enableNotifBtn = document.getElementById("enableNotifBtn");
+
+    const incomingToast = document.getElementById("incomingToast");
+    const toastTag = document.getElementById("toastTag");
+    const toastBody = document.getElementById("toastBody");
+    const toastSub = document.getElementById("toastSub");
+    const toastActions = document.getElementById("toastActions");
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [587.33, 880];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.46);
+        });
+      } catch (e) {}
+    }
+
+    function updateNotifButtonUI() {
+      if (!("Notification" in window)) {
+        enableNotifBtn.textContent = "🔕 Unsupported";
+        return;
+      }
+      if (Notification.permission === "granted") {
+        enableNotifBtn.textContent = "🔔 Alerts On";
+        enableNotifBtn.classList.add("enabled");
+      } else {
+        enableNotifBtn.textContent = "🔔 Enable Alerts";
+        enableNotifBtn.classList.remove("enabled");
+      }
+    }
+
+    updateNotifButtonUI();
+
+    enableNotifBtn.addEventListener("click", async () => {
+      if (!("Notification" in window)) return;
+      const perm = await Notification.requestPermission();
+      updateNotifButtonUI();
+      if (perm === "granted") {
+        playChime();
+        new Notification("Break Invite Alerts Enabled 💖", {
+          body: "You'll get notified the moment a break invite arrives!"
+        });
+      }
+    });
+
+    function showNativeNotification(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+    }
 
     function spawnBurst(emojis) {
       for (let i = 0; i < 14; i++) {
@@ -604,6 +1010,7 @@
     }
 
     function showView(view, theme = "") {
+      loginView.classList.add("hidden");
       chooserView.classList.add("hidden");
       lunchView.classList.add("hidden");
       coffeeView.classList.add("hidden");
@@ -612,7 +1019,7 @@
       coffeeStatus.classList.remove("show");
 
       document.body.classList.toggle("theme-coffee", theme === "coffee");
-      flowerGarden.classList.toggle("hidden", view !== chooserView);
+      flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
       view.classList.remove("hidden");
       updateClocks();
     }
@@ -624,6 +1031,136 @@
       el.classList.add("show");
     }
 
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (unsubscribeInvites) {
+        unsubscribeInvites();
+        unsubscribeInvites = null;
+      }
+
+      if (user) {
+        const email = (user.email || "").toLowerCase();
+        const profile = USER_PROFILES[email] || {
+          name: email.split("@")[0] || "User",
+          partnerName: "Partner"
+        };
+        sender = profile.name;
+        partnerName = profile.partnerName;
+        updateNames();
+        showView(chooserView);
+        startRealtimeListener();
+      } else {
+        showView(loginView);
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("loginSubmitBtn");
+
+      errEl.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        errEl.textContent = "Invalid email or password. Check your Firebase Auth users.";
+        errEl.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In";
+      }
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
+
+    async function sendBreakInvite(type) {
+      if (!currentUser) return;
+      const isLunch = type === "lunch";
+      const message = isLunch ? "Yalla Bena Lunch 🚀🚀🚀🚀" : "Yalla Bena A2ohaaaaaaaa";
+
+      await addDoc(collection(db, "break_invites"), {
+        fromEmail: (currentUser.email || "").toLowerCase(),
+        fromName: sender,
+        toName: getRecipient(sender),
+        type,
+        message,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        clientTs: Date.now()
+      });
+    }
+
+    function startRealtimeListener() {
+      const q = query(collection(db, "break_invites"), orderBy("clientTs", "desc"), limit(1));
+
+      unsubscribeInvites = onSnapshot(q, (snapshot) => {
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          const inviteId = docSnap.id;
+          const myEmail = (currentUser.email || "").toLowerCase();
+
+          if (!data.clientTs || data.clientTs < pageLoadedAt - 5000) return;
+
+          const eventKey = `${inviteId}_${data.status}`;
+          if (lastNotifiedKey === eventKey) return;
+
+          if (data.fromEmail !== myEmail && data.status === "pending") {
+            lastNotifiedKey = eventKey;
+            activeInviteId = inviteId;
+
+            const icon = data.type === "coffee" ? "☕" : "🥗";
+            toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
+            toastBody.textContent = `${data.fromName} says: Let's go now!`;
+            toastSub.textContent = data.message;
+            toastActions.classList.remove("hidden");
+            incomingToast.classList.add("show");
+
+            playChime();
+            spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
+            showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
+          }
+
+          if (data.fromEmail === myEmail && data.status !== "pending") {
+            lastNotifiedKey = eventKey;
+            const replyText = data.status === "accepted"
+              ? `${data.toName} says: On my way! 💖`
+              : `${data.toName} says: Give me 2 mins ⏳`;
+
+            toastTag.textContent = "💬 Partner Replied";
+            toastBody.textContent = replyText;
+            toastSub.textContent = `Replied at ${formatNow()}`;
+            toastActions.classList.add("hidden");
+            incomingToast.classList.add("show");
+
+            playChime();
+            spawnBurst(["💖", "✨", "🌸"]);
+            showNativeNotification("Break Invite Reply", replyText);
+          }
+        });
+      });
+    }
+
+    document.getElementById("replyAcceptBtn").addEventListener("click", async () => {
+      if (!activeInviteId) return;
+      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "accepted" });
+      incomingToast.classList.remove("show");
+    });
+
+    document.getElementById("replyWaitBtn").addEventListener("click", async () => {
+      if (!activeInviteId) return;
+      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "wait" });
+      incomingToast.classList.remove("show");
+    });
+
+    document.getElementById("toastCloseBtn").addEventListener("click", () => {
+      incomingToast.classList.remove("show");
+    });
+
     document.getElementById("pickLunch").addEventListener("click", () => {
       showView(lunchView, "lunch");
     });
@@ -632,12 +1169,14 @@
       showView(coffeeView, "coffee");
     });
 
-    document.getElementById("lunchGoBtn").addEventListener("click", () => {
+    document.getElementById("lunchGoBtn").addEventListener("click", async () => {
+      await sendBreakInvite("lunch");
       setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
       spawnBurst(["💖", "✨", "🌸", "🚀", "🍓"]);
     });
 
-    document.getElementById("coffeeGoBtn").addEventListener("click", () => {
+    document.getElementById("coffeeGoBtn").addEventListener("click", async () => {
+      await sendBreakInvite("coffee");
       setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
       spawnBurst(["☕", "🤎", "✨", "🥐", "🌸"]);
     });
