@@ -953,54 +953,62 @@
     }
 
     function startRealtimeListener() {
-      const q = query(collection(db, "break_invites"), orderBy("clientTs", "desc"), limit(1));
+  const q = query(collection(db, "break_invites"), orderBy("clientTs", "desc"), limit(1));
 
-      unsubscribeInvites = onSnapshot(q, (snapshot) => {
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          const inviteId = docSnap.id;
-          const myEmail = (currentUser?.email || "").toLowerCase();
+  unsubscribeInvites = onSnapshot(q, (snapshot) => {
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      const inviteId = docSnap.id;
+      const myEmail = (currentUser?.email || "").toLowerCase();
 
-          if (!data.clientTs || data.clientTs < pageLoadedAt - 5000) return;
+      if (!data.clientTs) return;
 
-          const eventKey = `${inviteId}_${data.status}`;
-          if (lastNotifiedKey === eventKey) return;
+      const ageMs = Date.now() - data.clientTs;
+      const isRecentPending = data.status === "pending" && ageMs < 10 * 60 * 1000;
+      const isFreshEvent = data.clientTs >= pageLoadedAt - 5000;
 
-          if (data.fromEmail !== myEmail && data.status === "pending") {
-            lastNotifiedKey = eventKey;
-            activeInviteId = inviteId;
+      if (!isRecentPending && !isFreshEvent) return;
 
-            const icon = data.type === "coffee" ? "☕" : "🥗";
-            toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
-            toastBody.textContent = `${data.fromName} says: Let's go now!`;
-            toastSub.textContent = data.message;
-            toastActions.classList.remove("hidden");
-            incomingToast.classList.add("show");
+      const eventKey = `${inviteId}_${data.status}`;
+      if (lastNotifiedKey === eventKey) return;
 
-            playChime();
-            spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
-            showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
-          }
+      if (data.fromEmail !== myEmail && data.status === "pending") {
+        lastNotifiedKey = eventKey;
+        activeInviteId = inviteId;
 
-          if (data.fromEmail === myEmail && data.status !== "pending") {
-            lastNotifiedKey = eventKey;
-            const replyText = data.status === "accepted"
-              ? `${data.toName} says: On my way! 💖`
-              : `${data.toName} says: Give me 2 mins ⏳`;
+        const icon = data.type === "coffee" ? "☕" : "🥗";
+        toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
+        toastBody.textContent = `${data.fromName} says: Let's go now!`;
+        toastSub.textContent = data.message;
+        toastActions.classList.remove("hidden");
+        incomingToast.classList.add("show");
 
-            toastTag.textContent = "💬 Partner Replied";
-            toastBody.textContent = replyText;
-            toastSub.textContent = `Replied at ${formatNow()}`;
-            toastActions.classList.add("hidden");
-            incomingToast.classList.add("show");
+        playChime();
+        spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
+        if (isFreshEvent) {
+          showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
+        }
+      }
 
-            playChime();
-            spawnBurst(["💖", "✨", "🌸"]);
-            showNativeNotification("Break Invite Reply", replyText);
-          }
-        });
-      });
-    }
+      if (data.fromEmail === myEmail && data.status !== "pending" && isFreshEvent) {
+        lastNotifiedKey = eventKey;
+        const replyText = data.status === "accepted"
+          ? `${data.toName} says: On my way! 💖`
+          : `${data.toName} says: Give me 2 mins ⏳`;
+
+        toastTag.textContent = "💬 Partner Replied";
+        toastBody.textContent = replyText;
+        toastSub.textContent = `Replied at ${formatNow()}`;
+        toastActions.classList.add("hidden");
+        incomingToast.classList.add("show");
+
+        playChime();
+        spawnBurst(["💖", "✨", "🌸"]);
+        showNativeNotification("Break Invite Reply", replyText);
+      }
+    });
+  });
+}
 
     document.getElementById("replyAcceptBtn").addEventListener("click", async () => {
       if (!activeInviteId || !currentUser) return;
