@@ -858,8 +858,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
-
+    import { getFirestore, collection, addDoc, updateDoc, doc, setDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging.js";
     // Your Firebase Configuration for break-invite
     const firebaseConfig = {
       apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
@@ -880,6 +880,36 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+    const VAPID_KEY = "BAD43gVscDi0MB8dn8Wc6dqNf9WJKG1_qbHE7ugx0H4CLtCHxgXUEeEwjPTKtWLgsKLRrI5JltF0B-xc5unw0T8";
+const messaging = getMessaging(app);
+
+async function registerPushToken(currentUserEmail) {
+  if (!("serviceWorker" in navigator) || Notification.permission !== "granted" || !currentUserEmail) {
+    return;
+  }
+
+  const registration = await navigator.serviceWorker.register(
+    "/break-invite/firebase-messaging-sw.js",
+    { scope: "/break-invite/" }
+  );
+
+  const token = await getToken(messaging, {
+    vapidKey: VAPID_KEY,
+    serviceWorkerRegistration: registration
+  });
+
+  if (token) {
+    await setDoc(
+      doc(db, "push_tokens", currentUserEmail.toLowerCase()),
+      {
+        email: currentUserEmail.toLowerCase(),
+        token,
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+  }
+}
 
     let currentUser = null;
     let sender = "Khaled";
@@ -980,11 +1010,14 @@
       const perm = await Notification.requestPermission();
       updateNotifButtonUI();
       if (perm === "granted") {
-        playChime();
-        new Notification("Break Invite Alerts Enabled 💖", {
-          body: "You'll get notified the moment a break invite arrives!"
-        });
-      }
+    playChime();
+    new Notification("Break Invite Alerts Enabled 💖", {
+      body: "You'll get notified the moment a break invite arrives!"
+    });
+    if (auth.currentUser?.email) {
+      await registerPushToken(auth.currentUser.email);
+    }
+  }
     });
 
     function showNativeNotification(title, body) {
@@ -1048,8 +1081,9 @@
         partnerName = profile.partnerName;
         updateNames();
         showView(chooserView);
-        startRealtimeListener();
-      } else {
+        if ("Notification" in window && Notification.permission === "granted") {
+      registerPushToken(email);
+    }
         showView(loginView);
       }
     });
