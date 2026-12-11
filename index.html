@@ -670,8 +670,7 @@
 
     <button type="button" class="back-link" id="coffeeBackBtn">← Change break type</button>
   </main>
-
-  <script type="module">
+<script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, updateDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
@@ -687,9 +686,47 @@
     };
 
     const USER_PROFILES = {
-      "khaled@break.app": { name: "Khaled", partnerName: "Nour" },
-      "nour@break.app": { name: "Nour", partnerName: "Khaled" }
+      "khaled@break.app": {
+        name: "Khaled",
+        partnerName: "Nour",
+        ntfyTopic: "break-khaled-8x4m9p2q7z"
+      },
+      "nour@break.app": {
+        name: "Nour",
+        partnerName: "Khaled",
+        ntfyTopic: "break-nour-5t3w6n8v2k"
+      }
     };
+
+    const APP_URL = "https://weirdcoderr.github.io/break-invite/";
+
+    function getRecipientTopic(currentEmail) {
+      const normalized = (currentEmail || "").toLowerCase();
+      if (normalized === "khaled@break.app") {
+        return USER_PROFILES["nour@break.app"].ntfyTopic;
+      }
+      if (normalized === "nour@break.app") {
+        return USER_PROFILES["khaled@break.app"].ntfyTopic;
+      }
+      return null;
+    }
+
+    async function sendNtfyNotification(targetTopic, title, message, priority = "high") {
+      if (!targetTopic) return;
+      try {
+        await fetch(`https://ntfy.sh/${encodeURIComponent(targetTopic)}`, {
+          method: "POST",
+          body: message,
+          headers: {
+            "Title": title,
+            "Priority": priority,
+            "Click": APP_URL
+          }
+        });
+      } catch (err) {
+        console.warn("ntfy push failed:", err);
+      }
+    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -894,11 +931,15 @@
 
     async function sendBreakInvite(type) {
       if (!currentUser) return;
+      const myEmail = (currentUser.email || "").toLowerCase();
       const isLunch = type === "lunch";
       const message = isLunch ? "Yalla Bena Lunch 🚀🚀🚀🚀" : "Yalla Bena A2ohaaaaaaaa";
+      const title = isLunch
+        ? `${sender} - Lunch Break Invite`
+        : `${sender} - Coffee Break Invite`;
 
       await addDoc(collection(db, "break_invites"), {
-        fromEmail: (currentUser.email || "").toLowerCase(),
+        fromEmail: myEmail,
         fromName: sender,
         toName: getRecipient(sender),
         type,
@@ -907,6 +948,8 @@
         createdAt: serverTimestamp(),
         clientTs: Date.now()
       });
+
+      await sendNtfyNotification(getRecipientTopic(myEmail), title, message, "high");
     }
 
     function startRealtimeListener() {
@@ -960,14 +1003,28 @@
     }
 
     document.getElementById("replyAcceptBtn").addEventListener("click", async () => {
-      if (!activeInviteId) return;
+      if (!activeInviteId || !currentUser) return;
+      const myEmail = (currentUser.email || "").toLowerCase();
       await updateDoc(doc(db, "break_invites", activeInviteId), { status: "accepted" });
+      await sendNtfyNotification(
+        getRecipientTopic(myEmail),
+        `${sender} Replied`,
+        "On my way! 💖",
+        "default"
+      );
       incomingToast.classList.remove("show");
     });
 
     document.getElementById("replyWaitBtn").addEventListener("click", async () => {
-      if (!activeInviteId) return;
+      if (!activeInviteId || !currentUser) return;
+      const myEmail = (currentUser.email || "").toLowerCase();
       await updateDoc(doc(db, "break_invites", activeInviteId), { status: "wait" });
+      await sendNtfyNotification(
+        getRecipientTopic(myEmail),
+        `${sender} Replied`,
+        "Give me 2 mins ⏳",
+        "default"
+      );
       incomingToast.classList.remove("show");
     });
 
