@@ -828,3 +828,180 @@
       chooserView.classList.add("hidden");
       lunchView.classList.add("hidden");
       coffeeView.classList.add("hidden");
+
+      lunchStatus.classList.remove("show");
+      coffeeStatus.classList.remove("show");
+
+      document.body.classList.toggle("theme-coffee", theme === "coffee");
+      flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
+      view.classList.remove("hidden");
+      updateClocks();
+    }
+
+    function setLiveStatus(el, mainMessage) {
+      el.innerHTML = `${mainMessage}<span class="status-time">Sent live at ${formatNow()}</span>`;
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (unsubscribeInvites) {
+        unsubscribeInvites();
+        unsubscribeInvites = null;
+      }
+
+      if (user) {
+        const email = (user.email || "").toLowerCase();
+        const profile = USER_PROFILES[email] || {
+          name: email.split("@")[0] || "User",
+          partnerName: "Partner"
+        };
+        sender = profile.name;
+        partnerName = profile.partnerName;
+        updateNames();
+        showView(chooserView);
+        startRealtimeListener();
+      } else {
+        showView(loginView);
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("loginSubmitBtn");
+
+      errEl.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        errEl.textContent = "Invalid email or password. Check your Firebase Auth users.";
+        errEl.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In";
+      }
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
+
+    async function sendBreakInvite(type) {
+      if (!currentUser) return;
+      const isLunch = type === "lunch";
+      const message = isLunch ? "Yalla Bena Lunch 🚀🚀🚀🚀" : "Yalla Bena A2ohaaaaaaaa";
+
+      await addDoc(collection(db, "break_invites"), {
+        fromEmail: (currentUser.email || "").toLowerCase(),
+        fromName: sender,
+        toName: getRecipient(sender),
+        type,
+        message,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        clientTs: Date.now()
+      });
+    }
+
+    function startRealtimeListener() {
+      const q = query(collection(db, "break_invites"), orderBy("clientTs", "desc"), limit(1));
+
+      unsubscribeInvites = onSnapshot(q, (snapshot) => {
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          const inviteId = docSnap.id;
+          const myEmail = (currentUser?.email || "").toLowerCase();
+
+          if (!data.clientTs || data.clientTs < pageLoadedAt - 5000) return;
+
+          const eventKey = `${inviteId}_${data.status}`;
+          if (lastNotifiedKey === eventKey) return;
+
+          if (data.fromEmail !== myEmail && data.status === "pending") {
+            lastNotifiedKey = eventKey;
+            activeInviteId = inviteId;
+
+            const icon = data.type === "coffee" ? "☕" : "🥗";
+            toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
+            toastBody.textContent = `${data.fromName} says: Let's go now!`;
+            toastSub.textContent = data.message;
+            toastActions.classList.remove("hidden");
+            incomingToast.classList.add("show");
+
+            playChime();
+            spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
+            showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
+          }
+
+          if (data.fromEmail === myEmail && data.status !== "pending") {
+            lastNotifiedKey = eventKey;
+            const replyText = data.status === "accepted"
+              ? `${data.toName} says: On my way! 💖`
+              : `${data.toName} says: Give me 2 mins ⏳`;
+
+            toastTag.textContent = "💬 Partner Replied";
+            toastBody.textContent = replyText;
+            toastSub.textContent = `Replied at ${formatNow()}`;
+            toastActions.classList.add("hidden");
+            incomingToast.classList.add("show");
+
+            playChime();
+            spawnBurst(["💖", "✨", "🌸"]);
+            showNativeNotification("Break Invite Reply", replyText);
+          }
+        });
+      });
+    }
+
+    document.getElementById("replyAcceptBtn").addEventListener("click", async () => {
+      if (!activeInviteId) return;
+      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "accepted" });
+      incomingToast.classList.remove("show");
+    });
+
+    document.getElementById("replyWaitBtn").addEventListener("click", async () => {
+      if (!activeInviteId) return;
+      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "wait" });
+      incomingToast.classList.remove("show");
+    });
+
+    document.getElementById("toastCloseBtn").addEventListener("click", () => {
+      incomingToast.classList.remove("show");
+    });
+
+    document.getElementById("pickLunch").addEventListener("click", () => {
+      showView(lunchView, "lunch");
+    });
+
+    document.getElementById("pickCoffee").addEventListener("click", () => {
+      showView(coffeeView, "coffee");
+    });
+
+    document.getElementById("lunchGoBtn").addEventListener("click", async () => {
+      await sendBreakInvite("lunch");
+      setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
+      spawnBurst(["💖", "✨", "🌸", "🚀", "🍓"]);
+    });
+
+    document.getElementById("coffeeGoBtn").addEventListener("click", async () => {
+      await sendBreakInvite("coffee");
+      setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
+      spawnBurst(["☕", "🤎", "✨", "🥐", "🌸"]);
+    });
+
+    document.getElementById("lunchBackBtn").addEventListener("click", () => {
+      showView(chooserView);
+    });
+
+    document.getElementById("coffeeBackBtn").addEventListener("click", () => {
+      showView(chooserView);
+    });
+  </script>
+</body>
+</html>
