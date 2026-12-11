@@ -381,39 +381,6 @@
       100% { box-shadow: 0 0 0 0 rgba(214, 51, 108, 0); }
     }
 
-    .meta-right {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .notif-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--muted);
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .notif-pill:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--soft);
-    }
-
-    .notif-pill.granted {
-      background: var(--soft);
-      color: var(--accent);
-      border-color: var(--border);
-    }
-
     .live-clock {
       font-size: 0.8rem;
       font-weight: 600;
@@ -432,60 +399,6 @@
       color: var(--muted);
       line-height: 1.55;
       margin-bottom: 20px;
-    }
-
-    .sender-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 12px;
-      margin-bottom: 20px;
-      font-size: 0.88rem;
-      transition: background 0.35s ease, border-color 0.35s ease;
-    }
-
-    .sender-label {
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .sender-toggle {
-      display: inline-flex;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-      gap: 3px;
-    }
-
-    .sender-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.85rem;
-      padding: 5px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
-    }
-
-    .sender-btn:active {
-      transform: scale(0.96);
-    }
-
-    .sender-btn.active {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(214, 51, 108, 0.22);
-    }
-
-    body.theme-coffee .sender-btn.active {
-      box-shadow: 0 4px 12px rgba(140, 74, 39, 0.22);
     }
 
     .choice-grid {
@@ -634,103 +547,6 @@
       color: var(--muted);
     }
 
-    .share-row {
-      margin-top: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .share-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text);
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .share-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: #fff;
-      transform: translateY(-1px);
-    }
-
-    .share-btn:active {
-      transform: scale(0.98);
-    }
-
-    .sync-footer {
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px dashed var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .sync-status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .sync-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
-    }
-
-    .sync-dot.connecting {
-      background: #f59e0b;
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
-    }
-
-    .room-copy-btn {
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text);
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 9px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: all 0.18s ease;
-    }
-
-    .room-copy-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--soft);
-    }
-
-    .reply-actions-inline {
-      margin-top: 10px;
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
-
     .hidden {
       display: none;
     }
@@ -774,12 +590,12 @@
     </div>
 
     <h1>Sign in to Break Invite</h1>
-    <p>Log in once so your break alerts sync live across devices.</p>
+    <p>Log in once so your break alerts sync live while your browser is open.</p>
 
     <form id="loginForm">
       <div class="form-group">
         <label for="emailInput">Email</label>
-        <input type="email" id="emailInput" placeholder="khaled@example.com" required />
+        <input type="email" id="emailInput" placeholder="khaled@break.app" required />
       </div>
       <div class="form-group">
         <label for="passwordInput">Password</label>
@@ -858,9 +674,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, doc, setDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
-    import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging.js";
-    // Your Firebase Configuration for break-invite
+    import { getFirestore, collection, addDoc, updateDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
     const firebaseConfig = {
       apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
       authDomain: "break-invite.firebaseapp.com",
@@ -871,7 +686,6 @@
       measurementId: "G-R7MFP37LRW"
     };
 
-    // 👇 UPDATE THESE TWO EMAILS TO MATCH YOUR FIREBASE AUTH USERS 👇
     const USER_PROFILES = {
       "khaled@break.app": { name: "Khaled", partnerName: "Nour" },
       "nour@break.app": { name: "Nour", partnerName: "Khaled" }
@@ -880,36 +694,6 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const VAPID_KEY = "BAD43gVscDi0MB8dn8Wc6dqNf9WJKG1_qbHE7ugx0H4CLtCHxgXUEeEwjPTKtWLgsKLRrI5JltF0B-xc5unw0T8";
-const messaging = getMessaging(app);
-
-async function registerPushToken(currentUserEmail) {
-  if (!("serviceWorker" in navigator) || Notification.permission !== "granted" || !currentUserEmail) {
-    return;
-  }
-
-  const registration = await navigator.serviceWorker.register(
-    "/break-invite/firebase-messaging-sw.js",
-    { scope: "/break-invite/" }
-  );
-
-  const token = await getToken(messaging, {
-    vapidKey: VAPID_KEY,
-    serviceWorkerRegistration: registration
-  });
-
-  if (token) {
-    await setDoc(
-      doc(db, "push_tokens", currentUserEmail.toLowerCase()),
-      {
-        email: currentUserEmail.toLowerCase(),
-        token,
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
-  }
-}
 
     let currentUser = null;
     let sender = "Khaled";
@@ -1010,14 +794,11 @@ async function registerPushToken(currentUserEmail) {
       const perm = await Notification.requestPermission();
       updateNotifButtonUI();
       if (perm === "granted") {
-    playChime();
-    new Notification("Break Invite Alerts Enabled 💖", {
-      body: "You'll get notified the moment a break invite arrives!"
-    });
-    if (auth.currentUser?.email) {
-      await registerPushToken(auth.currentUser.email);
-    }
-  }
+        playChime();
+        new Notification("Break Invite Alerts Enabled 💖", {
+          body: "You'll get notified right away while your browser is open!"
+        });
+      }
     });
 
     function showNativeNotification(title, body) {
@@ -1047,181 +828,3 @@ async function registerPushToken(currentUserEmail) {
       chooserView.classList.add("hidden");
       lunchView.classList.add("hidden");
       coffeeView.classList.add("hidden");
-
-      lunchStatus.classList.remove("show");
-      coffeeStatus.classList.remove("show");
-
-      document.body.classList.toggle("theme-coffee", theme === "coffee");
-      flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
-      view.classList.remove("hidden");
-      updateClocks();
-    }
-
-    function setLiveStatus(el, mainMessage) {
-      el.innerHTML = `${mainMessage}<span class="status-time">Sent live at ${formatNow()}</span>`;
-      el.classList.remove("show");
-      void el.offsetWidth;
-      el.classList.add("show");
-    }
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      if (unsubscribeInvites) {
-        unsubscribeInvites();
-        unsubscribeInvites = null;
-      }
-
-      if (user) {
-        const email = (user.email || "").toLowerCase();
-        const profile = USER_PROFILES[email] || {
-          name: email.split("@")[0] || "User",
-          partnerName: "Partner"
-        };
-        sender = profile.name;
-        partnerName = profile.partnerName;
-        updateNames();
-        showView(chooserView);
-        if ("Notification" in window && Notification.permission === "granted") {
-      registerPushToken(email);
-    }
-        showView(loginView);
-      }
-    });
-
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("emailInput").value.trim();
-      const password = document.getElementById("passwordInput").value;
-      const errEl = document.getElementById("loginError");
-      const btn = document.getElementById("loginSubmitBtn");
-
-      errEl.style.display = "none";
-      btn.disabled = true;
-      btn.textContent = "Signing in...";
-
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (err) {
-        errEl.textContent = "Invalid email or password. Check your Firebase Auth users.";
-        errEl.style.display = "block";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Sign In";
-      }
-    });
-
-    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
-
-    async function sendBreakInvite(type) {
-      if (!currentUser) return;
-      const isLunch = type === "lunch";
-      const message = isLunch ? "Yalla Bena Lunch 🚀🚀🚀🚀" : "Yalla Bena A2ohaaaaaaaa";
-
-      await addDoc(collection(db, "break_invites"), {
-        fromEmail: (currentUser.email || "").toLowerCase(),
-        fromName: sender,
-        toName: getRecipient(sender),
-        type,
-        message,
-        status: "pending",
-        createdAt: serverTimestamp(),
-        clientTs: Date.now()
-      });
-    }
-
-    function startRealtimeListener() {
-      const q = query(collection(db, "break_invites"), orderBy("clientTs", "desc"), limit(1));
-
-      unsubscribeInvites = onSnapshot(q, (snapshot) => {
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          const inviteId = docSnap.id;
-          const myEmail = (currentUser.email || "").toLowerCase();
-
-          if (!data.clientTs || data.clientTs < pageLoadedAt - 5000) return;
-
-          const eventKey = `${inviteId}_${data.status}`;
-          if (lastNotifiedKey === eventKey) return;
-
-          if (data.fromEmail !== myEmail && data.status === "pending") {
-            lastNotifiedKey = eventKey;
-            activeInviteId = inviteId;
-
-            const icon = data.type === "coffee" ? "☕" : "🥗";
-            toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
-            toastBody.textContent = `${data.fromName} says: Let's go now!`;
-            toastSub.textContent = data.message;
-            toastActions.classList.remove("hidden");
-            incomingToast.classList.add("show");
-
-            playChime();
-            spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
-            showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
-          }
-
-          if (data.fromEmail === myEmail && data.status !== "pending") {
-            lastNotifiedKey = eventKey;
-            const replyText = data.status === "accepted"
-              ? `${data.toName} says: On my way! 💖`
-              : `${data.toName} says: Give me 2 mins ⏳`;
-
-            toastTag.textContent = "💬 Partner Replied";
-            toastBody.textContent = replyText;
-            toastSub.textContent = `Replied at ${formatNow()}`;
-            toastActions.classList.add("hidden");
-            incomingToast.classList.add("show");
-
-            playChime();
-            spawnBurst(["💖", "✨", "🌸"]);
-            showNativeNotification("Break Invite Reply", replyText);
-          }
-        });
-      });
-    }
-
-    document.getElementById("replyAcceptBtn").addEventListener("click", async () => {
-      if (!activeInviteId) return;
-      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "accepted" });
-      incomingToast.classList.remove("show");
-    });
-
-    document.getElementById("replyWaitBtn").addEventListener("click", async () => {
-      if (!activeInviteId) return;
-      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "wait" });
-      incomingToast.classList.remove("show");
-    });
-
-    document.getElementById("toastCloseBtn").addEventListener("click", () => {
-      incomingToast.classList.remove("show");
-    });
-
-    document.getElementById("pickLunch").addEventListener("click", () => {
-      showView(lunchView, "lunch");
-    });
-
-    document.getElementById("pickCoffee").addEventListener("click", () => {
-      showView(coffeeView, "coffee");
-    });
-
-    document.getElementById("lunchGoBtn").addEventListener("click", async () => {
-      await sendBreakInvite("lunch");
-      setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
-      spawnBurst(["💖", "✨", "🌸", "🚀", "🍓"]);
-    });
-
-    document.getElementById("coffeeGoBtn").addEventListener("click", async () => {
-      await sendBreakInvite("coffee");
-      setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
-      spawnBurst(["☕", "🤎", "✨", "🥐", "🌸"]);
-    });
-
-    document.getElementById("lunchBackBtn").addEventListener("click", () => {
-      showView(chooserView);
-    });
-
-    document.getElementById("coffeeBackBtn").addEventListener("click", () => {
-      showView(chooserView);
-    });
-  </script>
-</body>
-</html>
