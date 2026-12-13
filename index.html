@@ -241,6 +241,36 @@
       color: var(--accent);
     }
 
+    .pending-invite {
+      margin: 0 0 20px;
+      padding: 16px;
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      background: var(--soft);
+      text-align: left;
+    }
+
+    .pending-invite-title {
+      margin-bottom: 6px;
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .pending-invite-message {
+      margin-bottom: 12px;
+      color: var(--text);
+      font-size: 0.92rem;
+      overflow-wrap: anywhere;
+    }
+
+    .pending-invite-error {
+      margin: 10px 0 0;
+      color: #c92a2a;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
     .alert-pill {
       border: 1px solid var(--border);
       background: #fff;
@@ -592,6 +622,35 @@
     .hidden {
       display: none;
     }
+
+    .music-toggle {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 20;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .music-toggle[aria-pressed="true"] {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .music-toggle:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
   </style>
 </head>
 <body>
@@ -609,6 +668,10 @@
 
   <!-- Burst layer for playful floating hearts, sparkles & treats -->
   <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
+
+  <button type="button" class="music-toggle" id="musicToggle" aria-pressed="false">
+    ♫ Turn music on
+  </button>
 
   <!-- Live Incoming Notification Banner -->
   <div class="incoming-toast" id="incomingToast" role="alert">
@@ -663,6 +726,16 @@
       <span>Signed in as <strong class="sender-name">Khaled</strong></span>
       <button type="button" class="signout-btn" id="signOutBtn">Sign out</button>
     </div>
+
+    <section class="pending-invite hidden" id="pendingInvite" aria-live="polite">
+      <h2 class="pending-invite-title">💌 Invite waiting for your reply</h2>
+      <p class="pending-invite-message" id="pendingInviteMessage"></p>
+      <div class="toast-actions">
+        <button type="button" class="toast-btn accept" id="pendingAcceptBtn">On my way! 💖</button>
+        <button type="button" class="toast-btn wait" id="pendingWaitBtn">Give me 2 mins ⏳</button>
+      </div>
+      <p class="pending-invite-error hidden" id="pendingInviteError" role="alert"></p>
+    </section>
 
     <div class="choice-grid">
       <button type="button" class="choice-btn" id="pickCoffee">
@@ -841,12 +914,144 @@
     const flowerGarden = document.getElementById("flowerGarden");
     const burstLayer = document.getElementById("burstLayer");
     const enableNotifBtn = document.getElementById("enableNotifBtn");
+    const musicToggle = document.getElementById("musicToggle");
+    const musicChords = [
+      [60, 64, 67, 71],
+      [57, 60, 64, 67],
+      [53, 57, 60, 64],
+      [55, 59, 62, 64]
+    ];
+    let musicContext = null;
+    let musicMaster = null;
+    let musicTimer = null;
+    let musicChordIndex = 0;
+    let musicIsOn = false;
+
+    function updateMusicButton(isPlaying) {
+      musicIsOn = isPlaying;
+      musicToggle.setAttribute("aria-pressed", String(isPlaying));
+      musicToggle.textContent = isPlaying ? "♫ Music on · Turn off" : "♫ Turn music on";
+    }
+
+    function playCozyChord() {
+      if (!musicContext || !musicMaster) return;
+
+      const startAt = musicContext.currentTime + 0.08;
+      const endAt = startAt + 5.6;
+      const chord = musicChords[musicChordIndex % musicChords.length];
+      musicChordIndex += 1;
+
+      chord.forEach((midiNote) => {
+        const frequency = 440 * (2 ** ((midiNote - 69) / 12));
+        const oscillator = musicContext.createOscillator();
+        const overtone = musicContext.createOscillator();
+        const noteGain = musicContext.createGain();
+        const overtoneGain = musicContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        overtone.type = "sine";
+        overtone.frequency.value = frequency * 2;
+        noteGain.gain.setValueAtTime(0.0001, startAt);
+        noteGain.gain.exponentialRampToValueAtTime(0.035, startAt + 0.7);
+        noteGain.gain.setValueAtTime(0.035, endAt - 0.8);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+        overtoneGain.gain.setValueAtTime(0.0001, startAt);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.006, startAt + 0.8);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+
+        oscillator.connect(noteGain);
+        overtone.connect(overtoneGain);
+        noteGain.connect(musicMaster);
+        overtoneGain.connect(musicMaster);
+        oscillator.start(startAt);
+        overtone.start(startAt);
+        oscillator.stop(endAt);
+        overtone.stop(endAt);
+      });
+    }
+
+    async function startCozyMusic() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) {
+        musicToggle.textContent = "Music unavailable";
+        musicToggle.disabled = true;
+        return;
+      }
+
+      if (!musicContext || musicContext.state === "closed") {
+        musicContext = new AudioContext();
+        musicMaster = musicContext.createGain();
+        musicMaster.gain.value = 0.42;
+        musicMaster.connect(musicContext.destination);
+      }
+
+      await musicContext.resume();
+      if (musicTimer === null) {
+        playCozyChord();
+        musicTimer = window.setInterval(playCozyChord, 5200);
+      }
+      updateMusicButton(true);
+      try {
+        localStorage.setItem("breakInviteCozyMusic", "on");
+      } catch (error) {
+        console.warn("Could not save music preference:", error);
+      }
+    }
+
+    async function stopCozyMusic() {
+      if (musicTimer !== null) {
+        window.clearInterval(musicTimer);
+        musicTimer = null;
+      }
+      if (musicContext && musicContext.state !== "closed") {
+        await musicContext.close();
+      }
+      musicContext = null;
+      musicMaster = null;
+      updateMusicButton(false);
+      try {
+        localStorage.removeItem("breakInviteCozyMusic");
+      } catch (error) {
+        console.warn("Could not clear music preference:", error);
+      }
+    }
+
+    musicToggle.addEventListener("click", async () => {
+      musicToggle.disabled = true;
+      try {
+        if (musicIsOn) {
+          await stopCozyMusic();
+        } else {
+          await startCozyMusic();
+        }
+      } catch (error) {
+        console.warn("Could not start cozy music:", error);
+        updateMusicButton(false);
+      } finally {
+        musicToggle.disabled = false;
+      }
+    });
+
+    try {
+      if (localStorage.getItem("breakInviteCozyMusic") === "on") {
+        startCozyMusic().catch((error) => {
+          console.info("Browser requires a tap before music can play:", error);
+          updateMusicButton(false);
+        });
+      }
+    } catch (error) {
+      console.warn("Could not read music preference:", error);
+    }
 
     const incomingToast = document.getElementById("incomingToast");
     const toastTag = document.getElementById("toastTag");
     const toastBody = document.getElementById("toastBody");
     const toastSub = document.getElementById("toastSub");
     const toastActions = document.getElementById("toastActions");
+    const pendingInvite = document.getElementById("pendingInvite");
+    const pendingInviteMessage = document.getElementById("pendingInviteMessage");
+    const pendingInviteError = document.getElementById("pendingInviteError");
 
     function playChime() {
       try {
@@ -1032,98 +1237,129 @@
     }
 
     function startRealtimeListener() {
-  const myEmail = (currentUser?.email || "").toLowerCase();
-  const q = query(
-    collection(db, "break_invites"),
-    where("participants", "array-contains", myEmail),
-    orderBy("clientTs", "desc"),
-    limit(20)
-  );
-
-  unsubscribeInvites = onSnapshot(q, (snapshot) => {
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      const inviteId = docSnap.id;
       const myEmail = (currentUser?.email || "").toLowerCase();
+      const q = query(
+        collection(db, "break_invites"),
+        where("participants", "array-contains", myEmail),
+        orderBy("clientTs", "desc"),
+        limit(20)
+      );
 
-      if (!data.clientTs) return;
+      unsubscribeInvites = onSnapshot(q, (snapshot) => {
+        const incomingInvite = snapshot.docs.find((docSnap) => {
+          const data = docSnap.data();
+          return data.fromEmail !== myEmail
+            && data.status === "pending";
+        });
 
-      const ageMs = Date.now() - data.clientTs;
-      const isRecentPending = data.status === "pending" && ageMs < 10 * 60 * 1000;
-      const isFreshEvent = data.clientTs >= pageLoadedAt - 5000;
+        if (incomingInvite) {
+          const inviteId = incomingInvite.id;
+          const data = incomingInvite.data();
+          const eventKey = `${inviteId}_${data.status}`;
+          const isFreshEvent = data.clientTs >= pageLoadedAt - 5000;
+          const isNewEvent = lastNotifiedKey !== eventKey;
 
-      if (!isRecentPending && !isFreshEvent) return;
+          activeInviteId = inviteId;
+          pendingInviteMessage.textContent = `${data.fromName} invited you for ${data.type === "coffee" ? "coffee" : "lunch"}.${data.customMessage ? ` ${data.customMessage}` : ""}`;
+          pendingInvite.classList.remove("hidden");
+          pendingInviteError.classList.add("hidden");
 
-      const eventKey = `${inviteId}_${data.status}`;
-      if (lastNotifiedKey === eventKey) return;
+          if (isNewEvent) {
+            lastNotifiedKey = eventKey;
+            const icon = data.type === "coffee" ? "☕" : "🥗";
+            toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
+            toastBody.textContent = data.customMessage
+              ? `${data.fromName}: ${data.customMessage}`
+              : `${data.fromName} says: Let's go now!`;
+            toastSub.textContent = data.message && data.message !== data.customMessage
+              ? data.message
+              : (data.type === "coffee" ? "Yalla Bena A2ohaaaaaaaa" : "Yalla Bena Lunch 🚀🚀🚀🚀");
+            toastActions.classList.remove("hidden");
+            incomingToast.classList.add("show");
 
-      if (data.fromEmail !== myEmail && data.status === "pending") {
-        lastNotifiedKey = eventKey;
-        activeInviteId = inviteId;
-
-        const icon = data.type === "coffee" ? "☕" : "🥗";
-        toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
-        toastBody.textContent = data.customMessage
-          ? `${data.fromName}: ${data.customMessage}`
-          : `${data.fromName} says: Let's go now!`;
-        toastSub.textContent = data.message && data.message !== data.customMessage
-          ? data.message
-          : (data.type === "coffee" ? "Yalla Bena A2ohaaaaaaaa" : "Yalla Bena Lunch 🚀🚀🚀🚀");
-        toastActions.classList.remove("hidden");
-        incomingToast.classList.add("show");
-
-        playChime();
-        spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
-        if (isFreshEvent) {
-          showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
+            if (isFreshEvent) {
+              playChime();
+              spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
+              showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
+            }
+          }
+        } else {
+          activeInviteId = null;
+          pendingInvite.classList.add("hidden");
+          incomingToast.classList.remove("show");
         }
-      }
 
-      if (data.fromEmail === myEmail && data.status !== "pending" && isFreshEvent) {
-        lastNotifiedKey = eventKey;
-        const replyText = data.status === "accepted"
-          ? `${data.toName} says: On my way! 💖`
-          : `${data.toName} says: Give me 2 mins ⏳`;
+        const latestReply = snapshot.docs.find((docSnap) => {
+          const data = docSnap.data();
+          return data.fromEmail === myEmail
+            && data.status !== "pending"
+            && data.clientTs >= pageLoadedAt - 5000;
+        });
 
-        toastTag.textContent = "💬 Partner Replied";
-        toastBody.textContent = replyText;
-        toastSub.textContent = `Replied at ${formatNow()}`;
-        toastActions.classList.add("hidden");
-        incomingToast.classList.add("show");
+        if (latestReply) {
+          const data = latestReply.data();
+          const eventKey = `${latestReply.id}_${data.status}`;
+          if (lastNotifiedKey !== eventKey) {
+            lastNotifiedKey = eventKey;
+            const replyText = data.status === "accepted"
+              ? `${data.toName} says: On my way! 💖`
+              : `${data.toName} says: Give me 2 mins ⏳`;
 
-        playChime();
-        spawnBurst(["💖", "✨", "🌸"]);
-        showNativeNotification("Break Invite Reply", replyText);
-      }
-    });
-  });
-}
+            toastTag.textContent = "💬 Partner Replied";
+            toastBody.textContent = replyText;
+            toastSub.textContent = `Replied at ${formatNow()}`;
+            toastActions.classList.add("hidden");
+            incomingToast.classList.add("show");
 
-    document.getElementById("replyAcceptBtn").addEventListener("click", async () => {
-      if (!activeInviteId || !currentUser) return;
+            playChime();
+            spawnBurst(["💖", "✨", "🌸"]);
+            showNativeNotification("Break Invite Reply", replyText);
+          }
+        }
+      });
+    }
+
+    let replyInProgress = false;
+
+    async function replyToInvite(status) {
+      if (!activeInviteId || !currentUser || replyInProgress) return;
+      const replyButtons = [
+        document.getElementById("replyAcceptBtn"),
+        document.getElementById("replyWaitBtn"),
+        document.getElementById("pendingAcceptBtn"),
+        document.getElementById("pendingWaitBtn")
+      ];
       const myEmail = (currentUser.email || "").toLowerCase();
-      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "accepted" });
-      await sendNtfyNotification(
-        getRecipientTopic(myEmail),
-        `${sender} Replied`,
-        "On my way! 💖",
-        "default"
-      );
-      incomingToast.classList.remove("show");
-    });
+      const replyText = status === "accepted" ? "On my way! 💖" : "Give me 2 mins ⏳";
 
-    document.getElementById("replyWaitBtn").addEventListener("click", async () => {
-      if (!activeInviteId || !currentUser) return;
-      const myEmail = (currentUser.email || "").toLowerCase();
-      await updateDoc(doc(db, "break_invites", activeInviteId), { status: "wait" });
-      await sendNtfyNotification(
-        getRecipientTopic(myEmail),
-        `${sender} Replied`,
-        "Give me 2 mins ⏳",
-        "default"
-      );
-      incomingToast.classList.remove("show");
-    });
+      replyInProgress = true;
+      replyButtons.forEach((button) => { button.disabled = true; });
+      pendingInviteError.classList.add("hidden");
+      try {
+        await updateDoc(doc(db, "break_invites", activeInviteId), { status });
+        await sendNtfyNotification(
+          getRecipientTopic(myEmail),
+          `${sender} Replied`,
+          replyText,
+          "default"
+        );
+        pendingInvite.classList.add("hidden");
+        incomingToast.classList.remove("show");
+        activeInviteId = null;
+      } catch (error) {
+        console.error("Failed to reply to invite:", error);
+        pendingInviteError.textContent = "Couldn't send your reply. Please try again.";
+        pendingInviteError.classList.remove("hidden");
+      } finally {
+        replyInProgress = false;
+        replyButtons.forEach((button) => { button.disabled = false; });
+      }
+    }
+
+    document.getElementById("replyAcceptBtn").addEventListener("click", () => replyToInvite("accepted"));
+    document.getElementById("replyWaitBtn").addEventListener("click", () => replyToInvite("wait"));
+    document.getElementById("pendingAcceptBtn").addEventListener("click", () => replyToInvite("accepted"));
+    document.getElementById("pendingWaitBtn").addEventListener("click", () => replyToInvite("wait"));
 
     document.getElementById("toastCloseBtn").addEventListener("click", () => {
       incomingToast.classList.remove("show");
