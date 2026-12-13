@@ -644,11 +644,12 @@
       display: none;
     }
 
+    .music-controls {
+      margin: 0 0 18px;
+      text-align: right;
+    }
+
     .music-toggle {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 20;
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 10px 14px;
@@ -673,11 +674,8 @@
     }
 
     .spotify-panel {
-      position: fixed;
-      right: 16px;
-      bottom: 68px;
-      z-index: 20;
-      width: min(340px, calc(100vw - 32px));
+      width: 100%;
+      margin-top: 10px;
       padding: 14px;
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -739,27 +737,29 @@
   <!-- Burst layer for playful floating hearts, sparkles & treats -->
   <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
 
-  <button type="button" class="music-toggle hidden" id="musicToggle" aria-expanded="false" aria-controls="spotifyPanel">
-    ♫ Play Apocalypse
-  </button>
-  <aside class="spotify-panel hidden" id="spotifyPanel" aria-label="Background music player">
-    <div class="spotify-panel-header">
-      <span>Apocalypse · Cigarettes After Sex</span>
-      <button type="button" class="spotify-close" id="spotifyClose" aria-label="Close music player">✕</button>
-    </div>
-    <iframe
-      class="spotify-player"
-      id="spotifyPlayer"
-      title="Spotify player for Apocalypse by Cigarettes After Sex"
-      src="about:blank"
-      data-src="https://open.spotify.com/embed/track/1oAwsWBovWRIp7qLMGPIet?utm_source=breakinvite"
-      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-      loading="lazy"
-    ></iframe>
-    <a class="spotify-link" href="https://open.spotify.com/track/1oAwsWBovWRIp7qLMGPIet" target="_blank" rel="noopener noreferrer">
-      Open track in Spotify
-    </a>
-  </aside>
+  <div class="music-controls hidden" id="musicControls">
+    <button type="button" class="music-toggle" id="musicToggle" aria-expanded="false" aria-controls="spotifyPanel">
+      ♫ Play Apocalypse
+    </button>
+    <aside class="spotify-panel hidden" id="spotifyPanel" aria-label="Background music player">
+      <div class="spotify-panel-header">
+        <span>Apocalypse · Cigarettes After Sex</span>
+        <button type="button" class="spotify-close" id="spotifyClose" aria-label="Close music player">✕</button>
+      </div>
+      <iframe
+        class="spotify-player"
+        id="spotifyPlayer"
+        title="Spotify player for Apocalypse by Cigarettes After Sex"
+        src="about:blank"
+        data-src="https://open.spotify.com/embed/track/1oAwsWBovWRIp7qLMGPIet?utm_source=breakinvite"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy"
+      ></iframe>
+      <a class="spotify-link" href="https://open.spotify.com/track/1oAwsWBovWRIp7qLMGPIet" target="_blank" rel="noopener noreferrer">
+        Open track in Spotify
+      </a>
+    </aside>
+  </div>
 
   <!-- Live Incoming Notification Banner -->
   <div class="incoming-toast" id="incomingToast" role="alert">
@@ -1006,6 +1006,7 @@
     const flowerGarden = document.getElementById("flowerGarden");
     const burstLayer = document.getElementById("burstLayer");
     const enableNotifBtn = document.getElementById("enableNotifBtn");
+    const musicControls = document.getElementById("musicControls");
     const musicToggle = document.getElementById("musicToggle");
     const spotifyPanel = document.getElementById("spotifyPanel");
     const spotifyPlayer = document.getElementById("spotifyPlayer");
@@ -1018,7 +1019,7 @@
     }
 
     function setMusicControlsVisible(isVisible) {
-      musicToggle.classList.toggle("hidden", !isVisible);
+      musicControls.classList.toggle("hidden", !isVisible);
       if (!isVisible) setSpotifyPanelOpen(false);
     }
 
@@ -1122,6 +1123,10 @@
 
       document.body.classList.toggle("theme-coffee", theme === "coffee");
       flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
+      if (view !== loginView) {
+        const topMeta = view.querySelector(".top-meta");
+        if (topMeta) topMeta.after(musicControls);
+      }
       view.classList.remove("hidden");
       updateClocks();
     }
