@@ -284,6 +284,42 @@
       border-color: var(--accent);
     }
 
+    .form-group textarea {
+      width: 100%;
+      min-height: 86px;
+      resize: vertical;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-family: inherit;
+      line-height: 1.45;
+      outline: none;
+    }
+
+    .form-group textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .message-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 18px;
+      margin-top: 6px;
+    }
+
+    .message-hint {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .char-count {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
     .error-msg {
       color: #c92a2a;
       font-size: 0.84rem;
@@ -494,6 +530,12 @@
       transform: translateY(0) scale(0.99);
     }
 
+    button.primary:disabled {
+      cursor: wait;
+      opacity: 0.72;
+      transform: none;
+    }
+
     .back-link {
       margin-top: 14px;
       background: none;
@@ -647,6 +689,15 @@
     <h1>Hey <span class="recipient-name">Nour</span>, let's go now.</h1>
     <p>Yalla Bena Lunch 🚀🚀🚀🚀</p>
 
+    <div class="form-group">
+      <label for="lunchMessageInput">Add a message <span aria-hidden="true">(optional)</span></label>
+      <textarea id="lunchMessageInput" maxlength="160" placeholder="Meet me by the lobby..."></textarea>
+      <div class="message-meta">
+        <span class="message-hint">This will be sent with your lunch invite</span>
+        <span class="char-count" id="lunchCharCount">0/160</span>
+      </div>
+    </div>
+
     <button type="button" class="primary" id="lunchGoBtn">Let's go now</button>
 
     <div class="status" id="lunchStatus"></div>
@@ -664,6 +715,15 @@
     <h1>Hey <span class="recipient-name">Nour</span>, coffee run?</h1>
     <p>Yalla Bena A2ohaaaaaaaa</p>
 
+    <div class="form-group">
+      <label for="coffeeMessageInput">Add a message <span aria-hidden="true">(optional)</span></label>
+      <textarea id="coffeeMessageInput" maxlength="160" placeholder="I'm heading to our usual spot..."></textarea>
+      <div class="message-meta">
+        <span class="message-hint">This will be sent with your coffee invite</span>
+        <span class="char-count" id="coffeeCharCount">0/160</span>
+      </div>
+    </div>
+
     <button type="button" class="primary" id="coffeeGoBtn">Grab a coffee now</button>
 
     <div class="status" id="coffeeStatus"></div>
@@ -673,7 +733,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
@@ -882,7 +942,7 @@
       el.classList.add("show");
     }
 
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       if (unsubscribeInvites) {
         unsubscribeInvites();
@@ -892,9 +952,16 @@
       if (user) {
         const email = (user.email || "").toLowerCase();
         const profile = USER_PROFILES[email] || {
-          name: email.split("@")[0] || "User",
-          partnerName: "Partner"
+          name: "",
+          partnerName: ""
         };
+        if (!profile.name) {
+          await signOut(auth);
+          document.getElementById("loginError").textContent =
+            "This account is not authorized for Break Invite.";
+          document.getElementById("loginError").style.display = "block";
+          return;
+        }
         sender = profile.name;
         partnerName = profile.partnerName;
         updateNames();
@@ -929,11 +996,20 @@
 
     document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
 
-    async function sendBreakInvite(type) {
+    async function sendBreakInvite(type, customMessage = "") {
       if (!currentUser) return;
       const myEmail = (currentUser.email || "").toLowerCase();
+      const recipientEmail = myEmail === "khaled@break.app"
+        ? "nour@break.app"
+        : "khaled@break.app";
       const isLunch = type === "lunch";
-      const message = isLunch ? "Yalla Bena Lunch 🚀🚀🚀🚀" : "Yalla Bena A2ohaaaaaaaa";
+      const defaultMessage = isLunch
+        ? "Yalla Bena Lunch 🚀🚀🚀🚀"
+        : "Yalla Bena A2ohaaaaaaaa";
+      const trimmedMessage = customMessage.trim();
+      const message = trimmedMessage
+        ? `${trimmedMessage}\n\n${defaultMessage}`
+        : defaultMessage;
       const title = isLunch
         ? `${sender} - Lunch Break Invite`
         : `${sender} - Coffee Break Invite`;
@@ -941,9 +1017,12 @@
       await addDoc(collection(db, "break_invites"), {
         fromEmail: myEmail,
         fromName: sender,
+        toEmail: recipientEmail,
         toName: getRecipient(sender),
+        participants: [myEmail, recipientEmail],
         type,
         message,
+        customMessage: trimmedMessage,
         status: "pending",
         createdAt: serverTimestamp(),
         clientTs: Date.now()
@@ -953,7 +1032,13 @@
     }
 
     function startRealtimeListener() {
-  const q = query(collection(db, "break_invites"), orderBy("clientTs", "desc"), limit(1));
+  const myEmail = (currentUser?.email || "").toLowerCase();
+  const q = query(
+    collection(db, "break_invites"),
+    where("participants", "array-contains", myEmail),
+    orderBy("clientTs", "desc"),
+    limit(20)
+  );
 
   unsubscribeInvites = onSnapshot(q, (snapshot) => {
     snapshot.forEach((docSnap) => {
@@ -978,8 +1063,12 @@
 
         const icon = data.type === "coffee" ? "☕" : "🥗";
         toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
-        toastBody.textContent = `${data.fromName} says: Let's go now!`;
-        toastSub.textContent = data.message;
+        toastBody.textContent = data.customMessage
+          ? `${data.fromName}: ${data.customMessage}`
+          : `${data.fromName} says: Let's go now!`;
+        toastSub.textContent = data.message && data.message !== data.customMessage
+          ? data.message
+          : (data.type === "coffee" ? "Yalla Bena A2ohaaaaaaaa" : "Yalla Bena Lunch 🚀🚀🚀🚀");
         toastActions.classList.remove("hidden");
         incomingToast.classList.add("show");
 
@@ -1049,15 +1138,39 @@
     });
 
     document.getElementById("lunchGoBtn").addEventListener("click", async () => {
-      await sendBreakInvite("lunch");
-      setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
-      spawnBurst(["💖", "✨", "🌸", "🚀", "🍓"]);
+      const button = document.getElementById("lunchGoBtn");
+      const messageInput = document.getElementById("lunchMessageInput");
+      button.disabled = true;
+      button.textContent = "Sending...";
+      try {
+        await sendBreakInvite("lunch", messageInput.value);
+        setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
+        spawnBurst(["💖", "✨", "🌸", "🚀", "🍓"]);
+      } catch (error) {
+        console.error("Failed to send lunch invite:", error);
+        setLiveStatus(lunchStatus, "Couldn't send the invite. Please try again.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Let's go now";
+      }
     });
 
     document.getElementById("coffeeGoBtn").addEventListener("click", async () => {
-      await sendBreakInvite("coffee");
-      setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
-      spawnBurst(["☕", "🤎", "✨", "🥐", "🌸"]);
+      const button = document.getElementById("coffeeGoBtn");
+      const messageInput = document.getElementById("coffeeMessageInput");
+      button.disabled = true;
+      button.textContent = "Sending...";
+      try {
+        await sendBreakInvite("coffee", messageInput.value);
+        setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
+        spawnBurst(["☕", "🤎", "✨", "🥐", "🌸"]);
+      } catch (error) {
+        console.error("Failed to send coffee invite:", error);
+        setLiveStatus(coffeeStatus, "Couldn't send the invite. Please try again.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Grab a coffee now";
+      }
     });
 
     document.getElementById("lunchBackBtn").addEventListener("click", () => {
@@ -1067,6 +1180,17 @@
     document.getElementById("coffeeBackBtn").addEventListener("click", () => {
       showView(chooserView);
     });
+
+    function attachCharCounter(inputId, countId) {
+      const input = document.getElementById(inputId);
+      const counter = document.getElementById(countId);
+      input.addEventListener("input", () => {
+        counter.textContent = `${input.value.length}/160`;
+      });
+    }
+
+    attachCharCounter("lunchMessageInput", "lunchCharCount");
+    attachCharCounter("coffeeMessageInput", "coffeeCharCount");
   </script>
 </body>
 </html>
