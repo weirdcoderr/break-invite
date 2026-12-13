@@ -314,6 +314,27 @@
       border-color: var(--accent);
     }
 
+    .remember-me {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-align: left;
+    }
+
+    .remember-me input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .remember-me label {
+      cursor: pointer;
+    }
+
     .form-group textarea {
       width: 100%;
       min-height: 86px;
@@ -762,7 +783,7 @@
     </div>
 
     <h1>Sign in to Break Invite</h1>
-    <p>Log in once so your break alerts sync live while your browser is open.</p>
+    <p>Sign in once to sync break alerts. You’ll stay signed in on this device until you sign out.</p>
 
     <form id="loginForm">
       <div class="form-group">
@@ -772,6 +793,10 @@
       <div class="form-group">
         <label for="passwordInput">Password</label>
         <input type="password" id="passwordInput" placeholder="••••••••" required />
+      </div>
+      <div class="remember-me">
+        <input type="checkbox" id="rememberMe" checked />
+        <label for="rememberMe">Keep me signed in on this device</label>
       </div>
       <div class="error-msg" id="loginError"></div>
       <button type="submit" class="primary" id="loginSubmitBtn">Sign In</button>
@@ -872,7 +897,7 @@
   </main>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+    import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1125,7 +1150,7 @@
           setMusicControlsVisible(false);
           await signOut(auth);
           document.getElementById("loginError").textContent =
-            "This account is not authorized for Break Invite.";
+            "This account is not set up for Break Invite. Use a configured account.";
           document.getElementById("loginError").style.display = "block";
           return;
         }
@@ -1147,15 +1172,25 @@
       const password = document.getElementById("passwordInput").value;
       const errEl = document.getElementById("loginError");
       const btn = document.getElementById("loginSubmitBtn");
+      const rememberMe = document.getElementById("rememberMe");
 
       errEl.style.display = "none";
       btn.disabled = true;
       btn.textContent = "Signing in...";
 
+      let persistenceReady = false;
       try {
+        await setPersistence(
+          auth,
+          rememberMe.checked ? browserLocalPersistence : browserSessionPersistence
+        );
+        persistenceReady = true;
         await signInWithEmailAndPassword(auth, email, password);
       } catch (err) {
-        errEl.textContent = "Invalid email or password. Check your Firebase Auth users.";
+        console.error("Sign-in failed:", err);
+        errEl.textContent = persistenceReady
+          ? "Invalid email or password. Check your Firebase Auth users."
+          : "Couldn't save your sign-in preference. Allow site storage and try again.";
         errEl.style.display = "block";
       } finally {
         btn.disabled = false;
