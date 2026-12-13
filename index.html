@@ -718,7 +718,7 @@
   <!-- Burst layer for playful floating hearts, sparkles & treats -->
   <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
 
-  <button type="button" class="music-toggle" id="musicToggle" aria-expanded="false" aria-controls="spotifyPanel">
+  <button type="button" class="music-toggle hidden" id="musicToggle" aria-expanded="false" aria-controls="spotifyPanel">
     ♫ Play Apocalypse
   </button>
   <aside class="spotify-panel hidden" id="spotifyPanel" aria-label="Background music player">
@@ -992,6 +992,11 @@
       spotifyPlayer.src = isOpen ? spotifyPlayer.dataset.src : "about:blank";
     }
 
+    function setMusicControlsVisible(isVisible) {
+      musicToggle.classList.toggle("hidden", !isVisible);
+      if (!isVisible) setSpotifyPanelOpen(false);
+    }
+
     musicToggle.addEventListener("click", () => {
       setSpotifyPanelOpen(musicToggle.getAttribute("aria-expanded") !== "true");
     });
@@ -1117,18 +1122,21 @@
           partnerName: ""
         };
         if (!profile.name) {
+          setMusicControlsVisible(false);
           await signOut(auth);
           document.getElementById("loginError").textContent =
             "This account is not authorized for Break Invite.";
           document.getElementById("loginError").style.display = "block";
           return;
         }
+        setMusicControlsVisible(true);
         sender = profile.name;
         partnerName = profile.partnerName;
         updateNames();
         showView(chooserView);
         startRealtimeListener();
       } else {
+        setMusicControlsVisible(false);
         showView(loginView);
       }
     });
