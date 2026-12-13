@@ -644,11 +644,12 @@
       display: none;
     }
 
+    .music-controls {
+      margin: 0 0 18px;
+      text-align: right;
+    }
+
     .music-toggle {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 20;
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 10px 14px;
@@ -662,7 +663,7 @@
       cursor: pointer;
     }
 
-    .music-toggle[aria-expanded="true"] {
+    .music-toggle[aria-pressed="true"] {
       color: var(--accent);
       border-color: var(--accent);
     }
@@ -672,53 +673,11 @@
       outline-offset: 3px;
     }
 
-    .spotify-panel {
-      position: fixed;
-      right: 16px;
-      bottom: 68px;
-      z-index: 20;
-      width: min(340px, calc(100vw - 32px));
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      background: var(--card);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(12px);
-    }
-
-    .spotify-panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
-      color: var(--text);
-      font-size: 0.86rem;
-      font-weight: 700;
-    }
-
-    .spotify-close {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 1.15rem;
-      cursor: pointer;
-    }
-
-    .spotify-player {
+    .music-status {
       display: block;
-      width: 100%;
-      height: 152px;
-      border: 0;
-      border-radius: 12px;
-    }
-
-    .spotify-link {
-      display: inline-block;
-      margin-top: 8px;
-      color: var(--accent);
+      margin: 8px 0 0;
+      color: var(--muted);
       font-size: 0.78rem;
-      font-weight: 600;
     }
 
   </style>
@@ -739,27 +698,12 @@
   <!-- Burst layer for playful floating hearts, sparkles & treats -->
   <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
 
-  <button type="button" class="music-toggle hidden" id="musicToggle" aria-expanded="false" aria-controls="spotifyPanel">
-    ♫ Play Apocalypse
-  </button>
-  <aside class="spotify-panel hidden" id="spotifyPanel" aria-label="Background music player">
-    <div class="spotify-panel-header">
-      <span>Apocalypse · Cigarettes After Sex</span>
-      <button type="button" class="spotify-close" id="spotifyClose" aria-label="Close music player">✕</button>
-    </div>
-    <iframe
-      class="spotify-player"
-      id="spotifyPlayer"
-      title="Spotify player for Apocalypse by Cigarettes After Sex"
-      src="about:blank"
-      data-src="https://open.spotify.com/embed/track/1oAwsWBovWRIp7qLMGPIet?utm_source=breakinvite"
-      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-      loading="lazy"
-    ></iframe>
-    <a class="spotify-link" href="https://open.spotify.com/track/1oAwsWBovWRIp7qLMGPIet" target="_blank" rel="noopener noreferrer">
-      Open track in Spotify
-    </a>
-  </aside>
+  <div class="music-controls hidden" id="musicControls">
+    <button type="button" class="music-toggle" id="musicToggle" aria-pressed="false">
+      ♫ Play cozy music
+    </button>
+    <p class="music-status" id="musicStatus" aria-live="polite"></p>
+  </div>
 
   <!-- Live Incoming Notification Banner -->
   <div class="incoming-toast" id="incomingToast" role="alert">
@@ -1006,28 +950,124 @@
     const flowerGarden = document.getElementById("flowerGarden");
     const burstLayer = document.getElementById("burstLayer");
     const enableNotifBtn = document.getElementById("enableNotifBtn");
+    const musicControls = document.getElementById("musicControls");
     const musicToggle = document.getElementById("musicToggle");
-    const spotifyPanel = document.getElementById("spotifyPanel");
-    const spotifyPlayer = document.getElementById("spotifyPlayer");
+    const musicStatus = document.getElementById("musicStatus");
+    const musicChords = [
+      [60, 64, 67, 71],
+      [57, 60, 64, 67],
+      [53, 57, 60, 64],
+      [55, 59, 62, 64]
+    ];
+    let musicContext = null;
+    let musicMaster = null;
+    let musicTimer = null;
+    let musicChordIndex = 0;
+    let musicIsOn = false;
 
-    function setSpotifyPanelOpen(isOpen) {
-      spotifyPanel.classList.toggle("hidden", !isOpen);
-      musicToggle.setAttribute("aria-expanded", String(isOpen));
-      musicToggle.textContent = isOpen ? "♫ Hide music player" : "♫ Play Apocalypse";
-      spotifyPlayer.src = isOpen ? spotifyPlayer.dataset.src : "about:blank";
+    function updateMusicButton(isPlaying) {
+      musicIsOn = isPlaying;
+      musicToggle.setAttribute("aria-pressed", String(isPlaying));
+      musicToggle.textContent = isPlaying ? "♫ Pause cozy music" : "♫ Play cozy music";
+    }
+
+    function playCozyChord() {
+      if (!musicContext || !musicMaster) return;
+
+      const startAt = musicContext.currentTime + 0.08;
+      const endAt = startAt + 5.6;
+      const chord = musicChords[musicChordIndex % musicChords.length];
+      musicChordIndex += 1;
+
+      chord.forEach((midiNote) => {
+        const frequency = 440 * (2 ** ((midiNote - 69) / 12));
+        const oscillator = musicContext.createOscillator();
+        const overtone = musicContext.createOscillator();
+        const noteGain = musicContext.createGain();
+        const overtoneGain = musicContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        overtone.type = "sine";
+        overtone.frequency.value = frequency * 2;
+        noteGain.gain.setValueAtTime(0.0001, startAt);
+        noteGain.gain.exponentialRampToValueAtTime(0.035, startAt + 0.7);
+        noteGain.gain.setValueAtTime(0.035, endAt - 0.8);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+        overtoneGain.gain.setValueAtTime(0.0001, startAt);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.006, startAt + 0.8);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+
+        oscillator.connect(noteGain);
+        overtone.connect(overtoneGain);
+        noteGain.connect(musicMaster);
+        overtoneGain.connect(musicMaster);
+        oscillator.start(startAt);
+        overtone.start(startAt);
+        oscillator.stop(endAt);
+        overtone.stop(endAt);
+      });
+    }
+
+    async function startCozyMusic() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) {
+        musicStatus.textContent = "Background music isn't supported in this browser.";
+        return;
+      }
+
+      if (!musicContext || musicContext.state === "closed") {
+        musicContext = new AudioContext();
+        musicMaster = musicContext.createGain();
+        musicMaster.gain.value = 0.42;
+        musicMaster.connect(musicContext.destination);
+      }
+
+      await musicContext.resume();
+      if (musicTimer === null) {
+        playCozyChord();
+        musicTimer = window.setInterval(playCozyChord, 5200);
+      }
+      updateMusicButton(true);
+      musicStatus.textContent = "Soft ambient music is playing.";
+    }
+
+    function stopCozyMusic() {
+      if (musicTimer !== null) {
+        window.clearInterval(musicTimer);
+        musicTimer = null;
+      }
+      if (musicContext && musicContext.state !== "closed") {
+        musicContext.close().catch((error) => {
+          console.warn("Could not close music audio context:", error);
+        });
+      }
+      musicContext = null;
+      musicMaster = null;
+      updateMusicButton(false);
+      musicStatus.textContent = "";
     }
 
     function setMusicControlsVisible(isVisible) {
-      musicToggle.classList.toggle("hidden", !isVisible);
-      if (!isVisible) setSpotifyPanelOpen(false);
+      musicControls.classList.toggle("hidden", !isVisible);
+      if (!isVisible) stopCozyMusic();
     }
 
-    musicToggle.addEventListener("click", () => {
-      setSpotifyPanelOpen(musicToggle.getAttribute("aria-expanded") !== "true");
-    });
-
-    document.getElementById("spotifyClose").addEventListener("click", () => {
-      setSpotifyPanelOpen(false);
+    musicToggle.addEventListener("click", async () => {
+      musicToggle.disabled = true;
+      try {
+        if (musicIsOn) {
+          stopCozyMusic();
+        } else {
+          await startCozyMusic();
+        }
+      } catch (error) {
+        console.error("Could not start cozy music:", error);
+        musicStatus.textContent = "Couldn't start music. Please try again.";
+        updateMusicButton(false);
+      } finally {
+        musicToggle.disabled = false;
+      }
     });
 
     const incomingToast = document.getElementById("incomingToast");
@@ -1122,6 +1162,10 @@
 
       document.body.classList.toggle("theme-coffee", theme === "coffee");
       flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
+      if (view !== loginView) {
+        const topMeta = view.querySelector(".top-meta");
+        if (topMeta) topMeta.after(musicControls);
+      }
       view.classList.remove("hidden");
       updateClocks();
     }
