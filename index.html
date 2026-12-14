@@ -383,12 +383,20 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       background: var(--soft);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px 14px;
       margin-bottom: 20px;
       font-size: 0.86rem;
+    }
+
+    .user-bar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
     }
 
     .signout-btn {
@@ -399,6 +407,17 @@
       font-size: 0.82rem;
       cursor: pointer;
       text-decoration: underline;
+    }
+
+    .activity-select {
+      max-width: 150px;
+      padding: 7px 30px 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-weight: 600;
     }
 
     .card {
@@ -754,6 +773,22 @@
       font-weight: 600;
     }
 
+    @media (max-width: 440px) {
+      .user-bar {
+        flex-wrap: wrap;
+      }
+
+      .user-bar label {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .activity-select {
+        flex: 1;
+        max-width: none;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -814,7 +849,7 @@
     </form>
   </main>
 
-  <!-- Step 1: Choose break type (sender & recipient come from logged-in account) -->
+  <!-- Activity: Break -->
   <main class="card hidden" id="chooserView">
     <div class="top-meta">
       <span class="badge"><span class="live-dot" aria-hidden="true"></span>Quick break</span>
@@ -827,6 +862,13 @@
     <p>Pick a break to notify <span class="recipient-name">Nour</span> right away.</p>
 
     <div class="user-bar">
+      <label for="activitySelectBreak">Activity
+        <select class="activity-select" id="activitySelectBreak">
+          <option value="break">Break</option>
+          <option value="song">Song</option>
+          <option value="games">Games</option>
+        </select>
+      </label>
       <span>Signed in as <strong class="sender-name">Khaled</strong></span>
       <button type="button" class="signout-btn" id="signOutBtn">Sign out</button>
     </div>
@@ -854,6 +896,28 @@
         <span class="choice-sub">Time to eat</span>
       </button>
     </div>
+  </main>
+
+  <!-- Activity: Song -->
+  <main class="card hidden" id="songView">
+    <div class="top-meta">
+      <span class="badge"><span class="live-dot" aria-hidden="true"></span>🎵 Shared music</span>
+      <span class="live-clock" id="clockSong">--:--</span>
+    </div>
+    <div class="user-bar">
+      <label for="activitySelectSong">Activity
+        <select class="activity-select" id="activitySelectSong">
+          <option value="break">Break</option>
+          <option value="song" selected>Song</option>
+          <option value="games">Games</option>
+        </select>
+      </label>
+      <span>Signed in as <strong class="sender-name">Khaled</strong></span>
+      <button type="button" class="signout-btn" id="signOutSongBtn">Sign out</button>
+    </div>
+
+    <h1>Share a song with <span class="recipient-name">Nour</span></h1>
+    <p>Share a Spotify track, album, or playlist with each other.</p>
 
     <section class="shared-music" aria-labelledby="sharedMusicTitle">
       <h2 id="sharedMusicTitle">🎵 Shared music</h2>
@@ -870,11 +934,43 @@
     </section>
   </main>
 
+  <!-- Activity: Games (placeholder) -->
+  <main class="card hidden" id="gamesView">
+    <div class="top-meta">
+      <span class="badge"><span class="live-dot" aria-hidden="true"></span>🎮 Games</span>
+      <span class="live-clock" id="clockGames">--:--</span>
+    </div>
+    <div class="user-bar">
+      <label for="activitySelectGames">Activity
+        <select class="activity-select" id="activitySelectGames">
+          <option value="break">Break</option>
+          <option value="song">Song</option>
+          <option value="games" selected>Games</option>
+        </select>
+      </label>
+      <span>Signed in as <strong class="sender-name">Khaled</strong></span>
+      <button type="button" class="signout-btn" id="signOutGamesBtn">Sign out</button>
+    </div>
+    <h1>Games</h1>
+    <p>Games will be added later.</p>
+  </main>
+
   <!-- Step 2A: Lunch view -->
   <main class="card hidden" id="lunchView">
     <div class="top-meta">
       <span class="badge"><span class="live-dot" aria-hidden="true"></span>Lunch break · From <span class="sender-name">Khaled</span></span>
       <span class="live-clock" id="clockLunch">--:--</span>
+    </div>
+    <div class="user-bar">
+      <label for="activitySelectLunch">Activity
+        <select class="activity-select" id="activitySelectLunch">
+          <option value="break" selected>Break</option>
+          <option value="song">Song</option>
+          <option value="games">Games</option>
+        </select>
+      </label>
+      <span>Signed in as <strong class="sender-name">Khaled</strong></span>
+      <button type="button" class="signout-btn" id="signOutLunchBtn">Sign out</button>
     </div>
 
     <h1>Hey <span class="recipient-name">Nour</span>, let's go now.</h1>
@@ -901,6 +997,17 @@
     <div class="top-meta">
       <span class="badge"><span class="live-dot" aria-hidden="true"></span>Coffee break · From <span class="sender-name">Khaled</span></span>
       <span class="live-clock" id="clockCoffee">--:--</span>
+    </div>
+    <div class="user-bar">
+      <label for="activitySelectCoffee">Activity
+        <select class="activity-select" id="activitySelectCoffee">
+          <option value="break" selected>Break</option>
+          <option value="song">Song</option>
+          <option value="games">Games</option>
+        </select>
+      </label>
+      <span>Signed in as <strong class="sender-name">Khaled</strong></span>
+      <button type="button" class="signout-btn" id="signOutCoffeeBtn">Sign out</button>
     </div>
 
     <h1>Hey <span class="recipient-name">Nour</span>, coffee run?</h1>
@@ -1018,6 +1125,8 @@
     const chooserView = document.getElementById("chooserView");
     const lunchView = document.getElementById("lunchView");
     const coffeeView = document.getElementById("coffeeView");
+    const songView = document.getElementById("songView");
+    const gamesView = document.getElementById("gamesView");
     const lunchStatus = document.getElementById("lunchStatus");
     const coffeeStatus = document.getElementById("coffeeStatus");
     const flowerGarden = document.getElementById("flowerGarden");
@@ -1250,6 +1359,8 @@
       chooserView.classList.add("hidden");
       lunchView.classList.add("hidden");
       coffeeView.classList.add("hidden");
+      songView.classList.add("hidden");
+      gamesView.classList.add("hidden");
 
       lunchStatus.classList.remove("show");
       coffeeStatus.classList.remove("show");
@@ -1259,6 +1370,27 @@
       view.classList.remove("hidden");
       updateClocks();
     }
+
+    function showActivity(activity) {
+      document.querySelectorAll(".activity-select").forEach((select) => {
+        select.value = activity;
+      });
+      if (activity === "song") {
+        showView(songView);
+      } else if (activity === "games") {
+        showView(gamesView);
+      } else {
+        showView(chooserView);
+      }
+    }
+
+    document.querySelectorAll(".activity-select").forEach((select) => {
+      select.addEventListener("change", () => showActivity(select.value));
+    });
+
+    ["signOutSongBtn", "signOutGamesBtn", "signOutLunchBtn", "signOutCoffeeBtn"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", () => signOut(auth));
+    });
 
     function setLiveStatus(el, mainMessage) {
       el.innerHTML = `${mainMessage}<span class="status-time">Sent live at ${formatNow()}</span>`;
