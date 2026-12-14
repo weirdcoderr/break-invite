@@ -821,6 +821,7 @@
       <button type="button" class="alert-pill" id="enableNotifBtn">🔔 Enable Alerts</button>
       <span class="live-clock" id="clockChooser">--:--</span>
     </div>
+    <p class="shared-music-status" id="notificationStatus" role="status" aria-live="polite"></p>
 
     <h1>Hey <span class="recipient-name">Nour</span>, what's the move?</h1>
     <p>Pick a break to notify <span class="recipient-name">Nour</span> right away.</p>
@@ -923,7 +924,8 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, setDoc, deleteDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
@@ -935,51 +937,17 @@
       measurementId: "G-R7MFP37LRW"
     };
 
+    const VAPID_KEY = "REPLACE_WITH_FIREBASE_WEB_PUSH_CERTIFICATE_PUBLIC_KEY";
     const USER_PROFILES = {
       "khaled@break.app": {
         name: "Khaled",
-        partnerName: "Nour",
-        ntfyTopic: "break-khaled-8x4m9p2q7z"
+        partnerName: "Nour"
       },
       "nour@break.app": {
         name: "Nour",
-        partnerName: "Khaled",
-        ntfyTopic: "break-nour-5t3w6n8v2k"
+        partnerName: "Khaled"
       }
     };
-
-    const APP_URL = "https://weirdcoderr.github.io/break-invite/";
-
-    function getRecipientTopic(currentEmail) {
-      const normalized = (currentEmail || "").toLowerCase();
-      if (normalized === "khaled@break.app") {
-        return USER_PROFILES["nour@break.app"].ntfyTopic;
-      }
-      if (normalized === "nour@break.app") {
-        return USER_PROFILES["khaled@break.app"].ntfyTopic;
-      }
-      return null;
-    }
-
-    async function sendNtfyNotification(targetTopic, title, message, priority = "high") {
-      if (!targetTopic) return;
-      try {
-        const response = await fetch(`https://ntfy.sh/${encodeURIComponent(targetTopic)}`, {
-          method: "POST",
-          body: message,
-          headers: {
-            "Title": title,
-            "Priority": priority,
-            "Click": APP_URL
-          }
-        });
-        if (!response.ok) {
-          console.warn("ntfy push failed with HTTP status:", response.status);
-        }
-      } catch (err) {
-        console.warn("ntfy push failed:", err);
-      }
-    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -1035,6 +1003,7 @@
     const flowerGarden = document.getElementById("flowerGarden");
     const burstLayer = document.getElementById("burstLayer");
     const enableNotifBtn = document.getElementById("enableNotifBtn");
+    const notificationStatus = document.getElementById("notificationStatus");
     const sharedMusicForm = document.getElementById("sharedMusicForm");
     const spotifyUrlInput = document.getElementById("spotifyUrlInput");
     const sendMusicBtn = document.getElementById("sendMusicBtn");
@@ -1210,28 +1179,75 @@
         enableNotifBtn.textContent = "🔕 Unsupported";
         return;
       }
-      if (Notification.permission === "granted") {
-        enableNotifBtn.textContent = "🔔 Alerts On";
-        enableNotifBtn.classList.add("enabled");
-      } else {
-        enableNotifBtn.textContent = "🔔 Enable Alerts";
-        enableNotifBtn.classList.remove("enabled");
-      }
+      enableNotifBtn.textContent = Notification.permission === "granted"
+        ? "🔔 Enable background alerts"
+        : "🔔 Enable Alerts";
+      enableNotifBtn.classList.remove("enabled");
     }
 
     updateNotifButtonUI();
 
     enableNotifBtn.addEventListener("click", async () => {
       if (!("Notification" in window)) return;
-      const perm = await Notification.requestPermission();
-      updateNotifButtonUI();
-      if (perm === "granted") {
+      notificationStatus.textContent = "";
+      try {
+        if (!await isSupported()) {
+          notificationStatus.textContent = "Background push isn't supported by this browser.";
+          return;
+        }
+        if (VAPID_KEY.startsWith("REPLACE_")) {
+          notificationStatus.textContent = "Push setup is incomplete: add the Firebase Web Push certificate public key.";
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        updateNotifButtonUI();
+        if (perm !== "granted") {
+          notificationStatus.textContent = "Allow notifications in your browser to enable background alerts.";
+          return;
+        }
+        if (!currentUser) {
+          notificationStatus.textContent = "Sign in before enabling background alerts.";
+          return;
+        }
+        const registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+        const messaging = getMessaging(app);
+        const token = await getToken(messaging, {
+          vapidKey: VAPID_KEY,
+          serviceWorkerRegistration: registration
+        });
+        if (!token) {
+          throw new Error("Firebase did not return a push token.");
+        }
+        const registrationId = getPushRegistrationId(currentUser.uid);
+        await setDoc(doc(db, "push_tokens", registrationId), {
+          ownerUid: currentUser.uid,
+          email: currentUser.email.toLowerCase(),
+          token,
+          updatedAt: serverTimestamp()
+        });
+        enableNotifBtn.textContent = "🔔 Background alerts on";
+        enableNotifBtn.classList.add("enabled");
+        notificationStatus.textContent = "Background alerts are enabled on this device.";
         playChime();
         new Notification("Break Invite Alerts Enabled 💖", {
-          body: "You'll get notified right away while your browser is open!"
+          body: "You'll get break invites even when this page is closed."
         });
+      } catch (error) {
+        console.error("Could not enable background notifications:", error);
+        notificationStatus.textContent = "Couldn't enable background alerts. Check browser permissions and try again.";
       }
     });
+
+    function getPushRegistrationId(uid, create = true) {
+      const storageKey = `break-invite-push-device-${uid}`;
+      let deviceId = localStorage.getItem(storageKey);
+      if (!deviceId) {
+        if (!create) return null;
+        deviceId = crypto.randomUUID();
+        localStorage.setItem(storageKey, deviceId);
+      }
+      return `${uid}_${deviceId}`;
+    }
 
     function showNativeNotification(title, body) {
       if ("Notification" in window && Notification.permission === "granted") {
@@ -1305,6 +1321,7 @@
         partnerName = profile.partnerName;
         updateNames();
         sendMusicBtn.textContent = `Send to ${partnerName}`;
+        updateNotifButtonUI();
         showView(chooserView);
         startRealtimeListener();
         startMusicListener();
@@ -1346,7 +1363,20 @@
       }
     });
 
-    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      try {
+        if (currentUser) {
+          const registrationId = getPushRegistrationId(currentUser.uid, false);
+          if (registrationId) {
+            await deleteDoc(doc(db, "push_tokens", registrationId));
+          }
+        }
+        await signOut(auth);
+      } catch (error) {
+        console.error("Failed to sign out cleanly:", error);
+        notificationStatus.textContent = "Couldn't sign out. Please check your connection and try again.";
+      }
+    });
 
     async function sendBreakInvite(type, customMessage = "") {
       if (!currentUser) return;
@@ -1362,10 +1392,6 @@
       const message = trimmedMessage
         ? `${trimmedMessage}\n\n${defaultMessage}`
         : defaultMessage;
-      const title = isLunch
-        ? `${sender} - Lunch Break Invite`
-        : `${sender} - Coffee Break Invite`;
-
       await addDoc(collection(db, "break_invites"), {
         fromEmail: myEmail,
         fromName: sender,
@@ -1379,8 +1405,6 @@
         createdAt: serverTimestamp(),
         clientTs: Date.now()
       });
-
-      await sendNtfyNotification(getRecipientTopic(myEmail), title, message, "high");
     }
 
     function startRealtimeListener() {
@@ -1476,20 +1500,11 @@
         document.getElementById("pendingAcceptBtn"),
         document.getElementById("pendingWaitBtn")
       ];
-      const myEmail = (currentUser.email || "").toLowerCase();
-      const replyText = status === "accepted" ? "On my way! 💖" : "Give me 2 mins ⏳";
-
       replyInProgress = true;
       replyButtons.forEach((button) => { button.disabled = true; });
       pendingInviteError.classList.add("hidden");
       try {
         await updateDoc(doc(db, "break_invites", activeInviteId), { status });
-        await sendNtfyNotification(
-          getRecipientTopic(myEmail),
-          `${sender} Replied`,
-          replyText,
-          "default"
-        );
         pendingInvite.classList.add("hidden");
         incomingToast.classList.remove("show");
         activeInviteId = null;
