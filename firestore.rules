@@ -4,11 +4,48 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /break_invites/{inviteId} {
       allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          "fromEmail",
+          "fromName",
+          "toEmail",
+          "toName",
+          "participants",
+          "type",
+          "message",
+          "customMessage",
+          "status",
+          "createdAt",
+          "clientTs"
+        ])
+        && request.resource.data.keys().hasAll([
+          "fromEmail",
+          "fromName",
+          "toEmail",
+          "toName",
+          "participants",
+          "type",
+          "message",
+          "customMessage",
+          "status",
+          "createdAt",
+          "clientTs"
+        ])
         && request.resource.data.status == "pending"
         && request.resource.data.fromEmail == request.auth.token.email
-        && request.resource.data.fromName is string
-        && request.resource.data.toEmail is string
-        && request.resource.data.toName is string
+        && (
+          (
+            request.resource.data.fromEmail == "khaled@break.app"
+            && request.resource.data.fromName == "Khaled"
+            && request.resource.data.toEmail == "nour@break.app"
+            && request.resource.data.toName == "Nour"
+          )
+          || (
+            request.resource.data.fromEmail == "nour@break.app"
+            && request.resource.data.fromName == "Nour"
+            && request.resource.data.toEmail == "khaled@break.app"
+            && request.resource.data.toName == "Khaled"
+          )
+        )
         && request.resource.data.participants is list
         && request.resource.data.participants.size() == 2
         && request.resource.data.participants.hasAll([
@@ -19,17 +56,76 @@ service cloud.firestore {
         && request.resource.data.message is string
         && request.resource.data.message.size() <= 360
         && request.resource.data.customMessage is string
-        && request.resource.data.customMessage.size() <= 160;
+        && request.resource.data.customMessage.size() <= 160
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.clientTs is int;
 
       allow read: if request.auth != null
         && resource.data.participants.hasAny([request.auth.token.email]);
 
       allow update: if request.auth != null
         && resource.data.toEmail == request.auth.token.email
+        && resource.data.status == "pending"
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
         && request.resource.data.status in ["accepted", "wait"];
 
       allow delete: if false;
+    }
+
+    match /shared_music/{musicId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          "fromEmail",
+          "fromName",
+          "toEmail",
+          "toName",
+          "participants",
+          "spotifyUrl",
+          "clientTs",
+          "createdAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "fromEmail",
+          "fromName",
+          "toEmail",
+          "toName",
+          "participants",
+          "spotifyUrl",
+          "clientTs",
+          "createdAt"
+        ])
+        && request.resource.data.fromEmail == request.auth.token.email
+        && (
+          (
+            request.resource.data.fromEmail == "khaled@break.app"
+            && request.resource.data.fromName == "Khaled"
+            && request.resource.data.toEmail == "nour@break.app"
+            && request.resource.data.toName == "Nour"
+          )
+          || (
+            request.resource.data.fromEmail == "nour@break.app"
+            && request.resource.data.fromName == "Nour"
+            && request.resource.data.toEmail == "khaled@break.app"
+            && request.resource.data.toName == "Khaled"
+          )
+        )
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([
+          request.resource.data.fromEmail,
+          request.resource.data.toEmail
+        ])
+        && request.resource.data.spotifyUrl is string
+        && request.resource.data.spotifyUrl.matches(
+          "^https://open[.]spotify[.]com/(track|album|playlist)/[A-Za-z0-9]{22}$"
+        )
+        && request.resource.data.clientTs is int
+        && request.resource.data.createdAt == request.time;
+
+      allow read: if request.auth != null
+        && resource.data.participants.hasAny([request.auth.token.email]);
+
+      allow update, delete: if false;
     }
   }
 }
