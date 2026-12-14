@@ -644,83 +644,47 @@
       display: none;
     }
 
-    .music-controls {
-      margin: 0 0 18px;
-      text-align: right;
-    }
-
-    .music-toggle {
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 10px 14px;
-      background: var(--card);
-      color: var(--text);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(12px);
-      font: inherit;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .music-toggle[aria-pressed="true"] {
-      color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .music-toggle:focus-visible {
-      outline: 3px solid var(--accent);
-      outline-offset: 3px;
-    }
-
-    .music-status {
-      display: block;
-      margin: 8px 0 0;
-      color: var(--muted);
-      font-size: 0.78rem;
-    }
-
     .shared-music {
-      margin-top: 20px;
-      padding: 18px;
+      margin-top: 16px;
+      padding: 12px 14px;
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 14px;
       background: var(--soft);
       text-align: left;
     }
 
     .shared-music h2 {
-      margin-bottom: 6px;
-      font-size: 1.05rem;
+      margin-bottom: 3px;
+      font-size: 0.98rem;
     }
 
     .shared-music-intro {
-      margin-bottom: 14px;
-      font-size: 0.84rem;
+      margin-bottom: 9px;
+      font-size: 0.78rem;
     }
 
     .shared-music-form {
       display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
+      margin-bottom: 6px;
     }
 
     .shared-music-label {
       display: block;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       font-weight: 600;
     }
 
     .shared-music-form input {
       min-width: 0;
       flex: 1;
-      padding: 11px 12px;
+      padding: 9px 10px;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 9px;
       font: inherit;
-      font-size: 0.88rem;
+      font-size: 0.82rem;
     }
 
     .shared-music-form input:focus-visible {
@@ -730,12 +694,12 @@
 
     .shared-music-form button {
       border: 0;
-      border-radius: 10px;
-      padding: 0 13px;
+      border-radius: 9px;
+      padding: 0 11px;
       background: var(--accent);
       color: #fff;
       font: inherit;
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -747,45 +711,46 @@
 
     .shared-music-status,
     .shared-music-empty {
-      min-height: 1.2em;
+      min-height: 1em;
       margin: 0;
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.74rem;
     }
 
     .shared-music-list {
       display: grid;
-      gap: 12px;
-      margin-top: 14px;
+      gap: 5px;
+      margin-top: 8px;
     }
 
     .shared-music-item {
-      padding: 12px;
+      padding: 8px 10px;
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 9px;
       background: var(--card);
     }
 
-    .shared-music-sender {
-      margin: 0 0 8px;
+    .shared-music-item summary {
       color: var(--text);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
+      cursor: pointer;
     }
 
     .shared-music-player {
       display: block;
       width: 100%;
       height: 152px;
+      margin-top: 8px;
       border: 0;
-      border-radius: 12px;
+      border-radius: 8px;
     }
 
     .shared-music-link {
       display: inline-block;
-      margin-top: 8px;
+      margin-top: 5px;
       color: var(--accent);
-      font-size: 0.8rem;
+      font-size: 0.74rem;
       font-weight: 600;
     }
 
@@ -806,13 +771,6 @@
 
   <!-- Burst layer for playful floating hearts, sparkles & treats -->
   <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
-
-  <div class="music-controls hidden" id="musicControls">
-    <button type="button" class="music-toggle" id="musicToggle" aria-pressed="false">
-      ♫ Play cozy music
-    </button>
-    <p class="music-status" id="musicStatus" aria-live="polite"></p>
-  </div>
 
   <!-- Live Incoming Notification Banner -->
   <div class="incoming-toast" id="incomingToast" role="alert">
@@ -872,20 +830,6 @@
       <button type="button" class="signout-btn" id="signOutBtn">Sign out</button>
     </div>
 
-    <section class="shared-music" aria-labelledby="sharedMusicTitle">
-      <h2 id="sharedMusicTitle">🎵 Send us a song</h2>
-      <p class="shared-music-intro">Share a Spotify track, album, or playlist. We can listen right here.</p>
-      <label class="shared-music-label" for="spotifyUrlInput">Spotify link</label>
-      <form class="shared-music-form" id="sharedMusicForm">
-        <input type="url" id="spotifyUrlInput" placeholder="Paste a Spotify link" autocomplete="url" required />
-        <button type="submit" id="sendMusicBtn">Send to Nour</button>
-      </form>
-      <p class="shared-music-status" id="sharedMusicStatus" role="status" aria-live="polite"></p>
-      <div class="shared-music-list" id="sharedMusicList" aria-live="polite">
-        <p class="shared-music-empty">Your shared songs will appear here.</p>
-      </div>
-    </section>
-
     <section class="pending-invite hidden" id="pendingInvite" aria-live="polite">
       <h2 class="pending-invite-title">💌 Invite waiting for your reply</h2>
       <p class="pending-invite-message" id="pendingInviteMessage"></p>
@@ -909,6 +853,20 @@
         <span class="choice-sub">Time to eat</span>
       </button>
     </div>
+
+    <section class="shared-music" aria-labelledby="sharedMusicTitle">
+      <h2 id="sharedMusicTitle">🎵 Shared music</h2>
+      <p class="shared-music-intro">Send each other a Spotify song.</p>
+      <label class="shared-music-label" for="spotifyUrlInput">Spotify link</label>
+      <form class="shared-music-form" id="sharedMusicForm">
+        <input type="url" id="spotifyUrlInput" placeholder="Paste a Spotify link" autocomplete="url" required />
+        <button type="submit" id="sendMusicBtn">Send to Nour</button>
+      </form>
+      <p class="shared-music-status" id="sharedMusicStatus" role="status" aria-live="polite"></p>
+      <div class="shared-music-list" id="sharedMusicList" aria-live="polite">
+        <p class="shared-music-empty">No songs shared yet.</p>
+      </div>
+    </section>
   </main>
 
   <!-- Step 2A: Lunch view -->
@@ -1079,109 +1037,6 @@
     const sendMusicBtn = document.getElementById("sendMusicBtn");
     const sharedMusicStatus = document.getElementById("sharedMusicStatus");
     const sharedMusicList = document.getElementById("sharedMusicList");
-    const musicControls = document.getElementById("musicControls");
-    const musicToggle = document.getElementById("musicToggle");
-    const musicStatus = document.getElementById("musicStatus");
-    const musicChords = [
-      [60, 64, 67, 71],
-      [57, 60, 64, 67],
-      [53, 57, 60, 64],
-      [55, 59, 62, 64]
-    ];
-    let musicContext = null;
-    let musicMaster = null;
-    let musicTimer = null;
-    let musicChordIndex = 0;
-    let musicIsOn = false;
-
-    function updateMusicButton(isPlaying) {
-      musicIsOn = isPlaying;
-      musicToggle.setAttribute("aria-pressed", String(isPlaying));
-      musicToggle.textContent = isPlaying ? "♫ Pause cozy music" : "♫ Play cozy music";
-    }
-
-    function playCozyChord() {
-      if (!musicContext || !musicMaster) return;
-
-      const startAt = musicContext.currentTime + 0.08;
-      const endAt = startAt + 5.6;
-      const chord = musicChords[musicChordIndex % musicChords.length];
-      musicChordIndex += 1;
-
-      chord.forEach((midiNote) => {
-        const frequency = 440 * (2 ** ((midiNote - 69) / 12));
-        const oscillator = musicContext.createOscillator();
-        const overtone = musicContext.createOscillator();
-        const noteGain = musicContext.createGain();
-        const overtoneGain = musicContext.createGain();
-
-        oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
-        overtone.type = "sine";
-        overtone.frequency.value = frequency * 2;
-        noteGain.gain.setValueAtTime(0.0001, startAt);
-        noteGain.gain.exponentialRampToValueAtTime(0.035, startAt + 0.7);
-        noteGain.gain.setValueAtTime(0.035, endAt - 0.8);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, endAt);
-        overtoneGain.gain.setValueAtTime(0.0001, startAt);
-        overtoneGain.gain.exponentialRampToValueAtTime(0.006, startAt + 0.8);
-        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, endAt);
-
-        oscillator.connect(noteGain);
-        overtone.connect(overtoneGain);
-        noteGain.connect(musicMaster);
-        overtoneGain.connect(musicMaster);
-        oscillator.start(startAt);
-        overtone.start(startAt);
-        oscillator.stop(endAt);
-        overtone.stop(endAt);
-      });
-    }
-
-    async function startCozyMusic() {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) {
-        musicStatus.textContent = "Background music isn't supported in this browser.";
-        return;
-      }
-
-      if (!musicContext || musicContext.state === "closed") {
-        musicContext = new AudioContext();
-        musicMaster = musicContext.createGain();
-        musicMaster.gain.value = 0.42;
-        musicMaster.connect(musicContext.destination);
-      }
-
-      await musicContext.resume();
-      if (musicTimer === null) {
-        playCozyChord();
-        musicTimer = window.setInterval(playCozyChord, 5200);
-      }
-      updateMusicButton(true);
-      musicStatus.textContent = "Soft ambient music is playing.";
-    }
-
-    function stopCozyMusic() {
-      if (musicTimer !== null) {
-        window.clearInterval(musicTimer);
-        musicTimer = null;
-      }
-      if (musicContext && musicContext.state !== "closed") {
-        musicContext.close().catch((error) => {
-          console.warn("Could not close music audio context:", error);
-        });
-      }
-      musicContext = null;
-      musicMaster = null;
-      updateMusicButton(false);
-      musicStatus.textContent = "";
-    }
-
-    function setMusicControlsVisible(isVisible) {
-      musicControls.classList.toggle("hidden", !isVisible);
-      if (!isVisible) stopCozyMusic();
-    }
-
     function parseSpotifyUrl(value) {
       try {
         const url = new URL(value.trim());
@@ -1220,22 +1075,27 @@
         const spotifyLink = parseSpotifyUrl(data.spotifyUrl || "");
         if (!spotifyLink) return;
 
-        const item = document.createElement("article");
+        const item = document.createElement("details");
         item.className = "shared-music-item";
 
-        const senderLabel = document.createElement("p");
-        senderLabel.className = "shared-music-sender";
-        senderLabel.textContent = data.fromEmail === myEmail
-          ? "You sent this"
-          : `${data.fromName} sent this`;
+        const summary = document.createElement("summary");
+        const sentBy = data.fromEmail === myEmail ? "you" : data.fromName;
+        const typeLabel = spotifyLink.type.charAt(0).toUpperCase() + spotifyLink.type.slice(1);
+        summary.textContent = `${typeLabel} · ${sentBy}`;
 
         const player = document.createElement("iframe");
         player.className = "shared-music-player";
-        player.src = `https://open.spotify.com/embed/${spotifyLink.type}/${spotifyLink.id}`;
         player.title = `Spotify ${spotifyLink.type} shared by ${data.fromName}`;
         player.loading = "lazy";
         player.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
         player.setAttribute("allowfullscreen", "");
+        item.addEventListener("toggle", () => {
+          if (item.open) {
+            player.src = `https://open.spotify.com/embed/${spotifyLink.type}/${spotifyLink.id}`;
+          } else {
+            player.removeAttribute("src");
+          }
+        });
 
         const openLink = document.createElement("a");
         openLink.className = "shared-music-link";
@@ -1244,7 +1104,7 @@
         openLink.rel = "noopener noreferrer";
         openLink.textContent = "Open in Spotify";
 
-        item.append(senderLabel, player, openLink);
+        item.append(summary, player, openLink);
         sharedMusicList.append(item);
       });
     }
@@ -1255,7 +1115,7 @@
         collection(db, "shared_music"),
         where("participants", "array-contains", myEmail),
         orderBy("clientTs", "desc"),
-        limit(8)
+        limit(5)
       );
 
       unsubscribeMusic = onSnapshot(q, renderSharedMusic, (error) => {
@@ -1301,23 +1161,6 @@
         sharedMusicStatus.textContent = "Couldn't send the song. Please try again.";
       } finally {
         sendMusicBtn.disabled = false;
-      }
-    });
-
-    musicToggle.addEventListener("click", async () => {
-      musicToggle.disabled = true;
-      try {
-        if (musicIsOn) {
-          stopCozyMusic();
-        } else {
-          await startCozyMusic();
-        }
-      } catch (error) {
-        console.error("Could not start cozy music:", error);
-        musicStatus.textContent = "Couldn't start music. Please try again.";
-        updateMusicButton(false);
-      } finally {
-        musicToggle.disabled = false;
       }
     });
 
@@ -1413,10 +1256,6 @@
 
       document.body.classList.toggle("theme-coffee", theme === "coffee");
       flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
-      if (view !== loginView) {
-        const topMeta = view.querySelector(".top-meta");
-        if (topMeta) topMeta.after(musicControls);
-      }
       view.classList.remove("hidden");
       updateClocks();
     }
@@ -1446,14 +1285,12 @@
           partnerName: ""
         };
         if (!profile.name) {
-          setMusicControlsVisible(false);
           await signOut(auth);
           document.getElementById("loginError").textContent =
             "This account is not set up for Break Invite. Use a configured account.";
           document.getElementById("loginError").style.display = "block";
           return;
         }
-        setMusicControlsVisible(true);
         sender = profile.name;
         partnerName = profile.partnerName;
         updateNames();
@@ -1462,7 +1299,6 @@
         startRealtimeListener();
         startMusicListener();
       } else {
-        setMusicControlsVisible(false);
         sharedMusicList.replaceChildren();
         showView(loginView);
       }
