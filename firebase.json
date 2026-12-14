@@ -6,14 +6,11 @@
       "**/.*",
       "**/node_modules/**",
       "firestore.rules",
-      "functions/**"
+      "worker/**"
     ]
   },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
-  },
-  "functions": {
-    "source": "functions"
   }
 }

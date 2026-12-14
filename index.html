@@ -818,7 +818,7 @@
   <main class="card hidden" id="chooserView">
     <div class="top-meta">
       <span class="badge"><span class="live-dot" aria-hidden="true"></span>Quick break</span>
-      <button type="button" class="alert-pill" id="enableNotifBtn">🔔 Enable Alerts</button>
+      <button type="button" class="alert-pill" id="enableNotifBtn">📲 Set up phone alerts</button>
       <span class="live-clock" id="clockChooser">--:--</span>
     </div>
     <p class="shared-music-status" id="notificationStatus" role="status" aria-live="polite"></p>
@@ -924,8 +924,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, setDoc, deleteDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
-    import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
@@ -937,7 +936,7 @@
       measurementId: "G-R7MFP37LRW"
     };
 
-    const VAPID_KEY = "BAD43gVscDi0MB8dn8Wc6dqnF9WJKG1_qbHE7ugx0H4CLtCHxgXUEeEwjPTKtWLgsLKRrI5JltF0B-xc5unw0T8";
+    const NOTIFICATION_WORKER_URL = "REPLACE_WITH_CLOUDFLARE_WORKER_URL";
     const USER_PROFILES = {
       "khaled@break.app": {
         name: "Khaled",
@@ -952,6 +951,27 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    async function callNotificationWorker(path, options = {}) {
+      if (NOTIFICATION_WORKER_URL.startsWith("REPLACE_")) {
+        throw new Error("The notification Worker URL has not been configured.");
+      }
+      if (!currentUser) {
+        throw new Error("Sign in before using phone notifications.");
+      }
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch(`${NOTIFICATION_WORKER_URL}${path}`, {
+        ...options,
+        headers: {
+          ...options.headers,
+          Authorization: `Bearer ${idToken}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error(`Notification Worker returned HTTP ${response.status}.`);
+      }
+      return response.json();
+    }
 
     let currentUser = null;
     let sender = "Khaled";
@@ -1174,80 +1194,34 @@
       }
     }
 
-    function updateNotifButtonUI() {
-      if (!("Notification" in window)) {
-        enableNotifBtn.textContent = "🔕 Unsupported";
-        return;
-      }
-      enableNotifBtn.textContent = Notification.permission === "granted"
-        ? "🔔 Enable background alerts"
-        : "🔔 Enable Alerts";
-      enableNotifBtn.classList.remove("enabled");
-    }
-
-    updateNotifButtonUI();
-
     enableNotifBtn.addEventListener("click", async () => {
-      if (!("Notification" in window)) return;
-      notificationStatus.textContent = "";
+      notificationStatus.replaceChildren();
       try {
-        if (!await isSupported()) {
-          notificationStatus.textContent = "Background push isn't supported by this browser.";
-          return;
+        if ("Notification" in window && Notification.permission === "default") {
+          await Notification.requestPermission();
         }
-        if (VAPID_KEY.startsWith("REPLACE_")) {
-          notificationStatus.textContent = "Push setup is incomplete: add the Firebase Web Push certificate public key.";
-          return;
+        const { topic } = await callNotificationWorker("/topic");
+        if (typeof topic !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(topic)) {
+          throw new Error("The Worker returned an invalid notification topic.");
         }
-        const perm = await Notification.requestPermission();
-        updateNotifButtonUI();
-        if (perm !== "granted") {
-          notificationStatus.textContent = "Allow notifications in your browser to enable background alerts.";
-          return;
-        }
-        if (!currentUser) {
-          notificationStatus.textContent = "Sign in before enabling background alerts.";
-          return;
-        }
-        const registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
-        const messaging = getMessaging(app);
-        const token = await getToken(messaging, {
-          vapidKey: VAPID_KEY,
-          serviceWorkerRegistration: registration
-        });
-        if (!token) {
-          throw new Error("Firebase did not return a push token.");
-        }
-        const registrationId = getPushRegistrationId(currentUser.uid);
-        await setDoc(doc(db, "push_tokens", registrationId), {
-          ownerUid: currentUser.uid,
-          email: currentUser.email.toLowerCase(),
-          token,
-          updatedAt: serverTimestamp()
-        });
-        enableNotifBtn.textContent = "🔔 Background alerts on";
-        enableNotifBtn.classList.add("enabled");
-        notificationStatus.textContent = "Background alerts are enabled on this device.";
-        playChime();
-        new Notification("Break Invite Alerts Enabled 💖", {
-          body: "You'll get break invites even when this page is closed."
-        });
+        const topicCode = document.createElement("code");
+        topicCode.textContent = topic;
+        const subscribeLink = document.createElement("a");
+        subscribeLink.href = `https://ntfy.sh/${encodeURIComponent(topic)}`;
+        subscribeLink.target = "_blank";
+        subscribeLink.rel = "noopener noreferrer";
+        subscribeLink.textContent = "Open topic";
+        notificationStatus.append(
+          document.createTextNode("Subscribe to this topic in the ntfy app for phone alerts: "),
+          topicCode,
+          document.createTextNode(" "),
+          subscribeLink
+        );
       } catch (error) {
-        console.error("Could not enable background notifications:", error);
-        notificationStatus.textContent = "Couldn't enable background alerts. Check browser permissions and try again.";
+        console.error("Could not load the phone notification topic:", error);
+        notificationStatus.textContent = "Couldn't load your phone notification topic. The notification Worker may not be configured yet.";
       }
     });
-
-    function getPushRegistrationId(uid, create = true) {
-      const storageKey = `break-invite-push-device-${uid}`;
-      let deviceId = localStorage.getItem(storageKey);
-      if (!deviceId) {
-        if (!create) return null;
-        deviceId = crypto.randomUUID();
-        localStorage.setItem(storageKey, deviceId);
-      }
-      return `${uid}_${deviceId}`;
-    }
 
     function showNativeNotification(title, body) {
       if ("Notification" in window && Notification.permission === "granted") {
@@ -1321,7 +1295,6 @@
         partnerName = profile.partnerName;
         updateNames();
         sendMusicBtn.textContent = `Send to ${partnerName}`;
-        updateNotifButtonUI();
         showView(chooserView);
         startRealtimeListener();
         startMusicListener();
@@ -1363,20 +1336,7 @@
       }
     });
 
-    document.getElementById("signOutBtn").addEventListener("click", async () => {
-      try {
-        if (currentUser) {
-          const registrationId = getPushRegistrationId(currentUser.uid, false);
-          if (registrationId) {
-            await deleteDoc(doc(db, "push_tokens", registrationId));
-          }
-        }
-        await signOut(auth);
-      } catch (error) {
-        console.error("Failed to sign out cleanly:", error);
-        notificationStatus.textContent = "Couldn't sign out. Please check your connection and try again.";
-      }
-    });
+    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
 
     async function sendBreakInvite(type, customMessage = "") {
       if (!currentUser) return;
@@ -1392,7 +1352,7 @@
       const message = trimmedMessage
         ? `${trimmedMessage}\n\n${defaultMessage}`
         : defaultMessage;
-      await addDoc(collection(db, "break_invites"), {
+      const inviteRef = await addDoc(collection(db, "break_invites"), {
         fromEmail: myEmail,
         fromName: sender,
         toEmail: recipientEmail,
@@ -1405,6 +1365,7 @@
         createdAt: serverTimestamp(),
         clientTs: Date.now()
       });
+      return inviteRef.id;
     }
 
     function startRealtimeListener() {
@@ -1504,10 +1465,21 @@
       replyButtons.forEach((button) => { button.disabled = true; });
       pendingInviteError.classList.add("hidden");
       try {
-        await updateDoc(doc(db, "break_invites", activeInviteId), { status });
+        const inviteId = activeInviteId;
+        await updateDoc(doc(db, "break_invites", inviteId), { status });
         pendingInvite.classList.add("hidden");
         incomingToast.classList.remove("show");
         activeInviteId = null;
+        try {
+          await callNotificationWorker("/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: "reply", inviteId })
+          });
+        } catch (notificationError) {
+          console.error("Reply was saved, but phone notification failed:", notificationError);
+          notificationStatus.textContent = "Your reply was saved, but the phone notification could not be sent.";
+        }
       } catch (error) {
         console.error("Failed to reply to invite:", error);
         pendingInviteError.textContent = "Couldn't send your reply. Please try again.";
@@ -1541,8 +1513,18 @@
       button.disabled = true;
       button.textContent = "Sending...";
       try {
-        await sendBreakInvite("lunch", messageInput.value);
-        setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
+        const inviteId = await sendBreakInvite("lunch", messageInput.value);
+        try {
+          await callNotificationWorker("/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: "invite", inviteId })
+          });
+          setLiveStatus(lunchStatus, `Moving—${sender} is by the exit! 🚀💖`);
+        } catch (notificationError) {
+          console.error("Invite was saved, but phone notification failed:", notificationError);
+          setLiveStatus(lunchStatus, "Invite saved, but the phone notification could not be sent.");
+        }
         spawnBurst(["💖", "✨", "🌸", "🚀", "🍓"]);
       } catch (error) {
         console.error("Failed to send lunch invite:", error);
@@ -1559,8 +1541,18 @@
       button.disabled = true;
       button.textContent = "Sending...";
       try {
-        await sendBreakInvite("coffee", messageInput.value);
-        setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
+        const inviteId = await sendBreakInvite("coffee", messageInput.value);
+        try {
+          await callNotificationWorker("/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: "invite", inviteId })
+          });
+          setLiveStatus(coffeeStatus, `☕✨ ${sender} is heading to the coffee spot!`);
+        } catch (notificationError) {
+          console.error("Invite was saved, but phone notification failed:", notificationError);
+          setLiveStatus(coffeeStatus, "Invite saved, but the phone notification could not be sent.");
+        }
         spawnBurst(["☕", "🤎", "✨", "🥐", "🌸"]);
       } catch (error) {
         console.error("Failed to send coffee invite:", error);
