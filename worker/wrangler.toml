@@ -1,0 +1,9 @@
+name = "break-invite-notifications"
+main = "src/index.js"
+compatibility_date = "2026-12-14"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "break-invite"
+APP_ORIGIN = "https://weirdcoderr.github.io"
+APP_URL = "https://weirdcoderr.github.io/break-invite/"

@@ -128,31 +128,5 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    match /push_tokens/{registrationId} {
-      allow create, update: if request.auth != null
-        && (request.method == "create" || resource.data.ownerUid == request.auth.uid)
-        && request.resource.data.keys().hasOnly([
-          "ownerUid",
-          "email",
-          "token",
-          "updatedAt"
-        ])
-        && request.resource.data.keys().hasAll([
-          "ownerUid",
-          "email",
-          "token",
-          "updatedAt"
-        ])
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.token is string
-        && request.resource.data.token.size() <= 4096
-        && request.resource.data.updatedAt == request.time;
-
-      allow read: if false;
-      allow delete: if request.auth != null
-        && (!exists(/databases/$(database)/documents/push_tokens/$(registrationId))
-          || resource.data.ownerUid == request.auth.uid);
-    }
   }
 }
