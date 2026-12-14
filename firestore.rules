@@ -81,6 +81,10 @@ service cloud.firestore {
           "toName",
           "participants",
           "spotifyUrl",
+          "trackName",
+          "artistNames",
+          "albumName",
+          "imageUrl",
           "clientTs",
           "createdAt"
         ])
@@ -119,6 +123,20 @@ service cloud.firestore {
         && request.resource.data.spotifyUrl.matches(
           "^https://open[.]spotify[.]com/(track|album|playlist)/[A-Za-z0-9]{22}$"
         )
+        && (!("trackName" in request.resource.data.keys())
+          || (request.resource.data.trackName is string
+            && request.resource.data.trackName.size() <= 200))
+        && (!("artistNames" in request.resource.data.keys())
+          || (request.resource.data.artistNames is string
+            && request.resource.data.artistNames.size() <= 300))
+        && (!("albumName" in request.resource.data.keys())
+          || (request.resource.data.albumName is string
+            && request.resource.data.albumName.size() <= 200))
+        && (!("imageUrl" in request.resource.data.keys())
+          || (request.resource.data.imageUrl is string
+            && request.resource.data.imageUrl.matches(
+              "^https://i[.]scdn[.]co/image/[A-Za-z0-9]+$"
+            )))
         && request.resource.data.clientTs is int
         && request.resource.data.createdAt == request.time;
 

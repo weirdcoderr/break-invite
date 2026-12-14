@@ -38,6 +38,20 @@ Background phone notifications use a Cloudflare Worker and ntfy, so this app doe
 
 5. On each phone, install the ntfy app, sign in to Break Invite, select **Set up phone alerts**, and subscribe to the displayed topic in ntfy. Each account sees only its own topic.
 
+## Spotify search and sharing
+
+The Song activity can search Spotify and share a track without copying a link. Each person connects their own Spotify account; shared tracks appear in the live list with an embedded player and an **Open in Spotify** link. Playback is controlled independently on each device, not synchronized.
+
+To enable in-app search:
+
+1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
+2. Add this exact redirect URI in the app settings: `https://weirdcoderr.github.io/break-invite/`.
+3. Copy the app's Client ID into `SPOTIFY_CLIENT_ID` in `index.html`. The Client ID is public; do not put a Spotify client secret in the website.
+4. If the Spotify app is in Development Mode, add both Spotify accounts as allowed users in its dashboard.
+5. Publish the updated site. Each person opens **Song → Connect Spotify**, approves access, searches for a track, and taps **Share**. Album, playlist, and track links can still be shared manually.
+
+Spotify's account, app-mode, playback, and API restrictions apply. A Spotify app login is separate from the Break Invite login.
+
 ### Firestore rules
 
 Deploy rule changes separately; this does not require Firebase Functions:
