@@ -903,6 +903,130 @@
       cursor: pointer;
     }
 
+    .wordle-game {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card);
+    }
+
+    .wordle-modes,
+    .wordle-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .wordle-modes button,
+    .wordle-actions button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 14px;
+      background: var(--soft);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wordle-modes button:disabled,
+    .wordle-actions button:disabled,
+    .wordle-keyboard button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .wordle-status {
+      min-height: 1.4em;
+      margin: 10px 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .wordle-board {
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 5px;
+      width: min(100%, 330px);
+      margin: 14px auto 22px;
+    }
+
+    .wordle-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .wordle-tile {
+      display: grid;
+      aspect-ratio: 1;
+      place-items: center;
+      border: 2px solid #d5d9e2;
+      border-radius: 4px;
+      color: var(--text);
+      background: var(--card);
+      font-size: clamp(1.05rem, 6vw, 1.55rem);
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .wordle-tile.correct,
+    .wordle-keyboard button.correct {
+      border-color: #6aaa64;
+      background: #6aaa64;
+      color: #fff;
+    }
+
+    .wordle-tile.present,
+    .wordle-keyboard button.present {
+      border-color: #c9b458;
+      background: #c9b458;
+      color: #fff;
+    }
+
+    .wordle-tile.absent,
+    .wordle-keyboard button.absent {
+      border-color: #787c7e;
+      background: #787c7e;
+      color: #fff;
+    }
+
+    .wordle-keyboard {
+      display: grid;
+      gap: 6px;
+      width: min(100%, 480px);
+      margin: 0 auto;
+    }
+
+    .wordle-keyboard-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .wordle-keyboard button {
+      min-width: 0;
+      flex: 1;
+      border: 0;
+      border-radius: 5px;
+      padding: 12px 4px;
+      background: #dce1ec;
+      color: #34425b;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .wordle-keyboard button.wide {
+      flex: 1.5;
+      font-size: 0.68rem;
+    }
+
     @media (max-width: 440px) {
       .user-bar {
         flex-wrap: wrap;
@@ -1079,7 +1203,7 @@
     </section>
   </main>
 
-  <!-- Activity: Games (placeholder) -->
+  <!-- Activity: Shared Wordle -->
   <main class="card hidden" id="gamesView">
     <div class="top-meta">
       <span class="badge"><span class="live-dot" aria-hidden="true"></span>🎮 Games</span>
@@ -1096,8 +1220,20 @@
       <span>Signed in as <strong class="sender-name">Khaled</strong></span>
       <button type="button" class="signout-btn" id="signOutGamesBtn">Sign out</button>
     </div>
-    <h1>Games</h1>
-    <p>Games will be added later.</p>
+    <h1>Wordle together</h1>
+    <p>Take turns guessing the same five-letter word. The game starts when both of you are ready.</p>
+    <section class="wordle-game" aria-label="Shared Wordle game">
+      <div class="wordle-modes" id="wordleModes">
+        <button type="button" data-wordle-mode="daily">Daily</button>
+        <button type="button" data-wordle-mode="unlimited">Unlimited</button>
+      </div>
+      <p class="wordle-status" id="wordleStatus" role="status" aria-live="polite">Choose Daily or Unlimited to get ready.</p>
+      <div class="wordle-board" id="wordleBoard" aria-label="Six rows of five guesses"></div>
+      <div class="wordle-keyboard" id="wordleKeyboard" aria-label="Wordle keyboard"></div>
+      <div class="wordle-actions">
+        <button type="button" class="hidden" id="wordleNextGameBtn">Start another game</button>
+      </div>
+    </section>
   </main>
 
   <!-- Step 2A: Lunch view -->
@@ -1176,7 +1312,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
@@ -1311,6 +1447,341 @@
     const spotifySearchBtn = document.getElementById("spotifySearchBtn");
     const spotifySearchStatus = document.getElementById("spotifySearchStatus");
     const spotifyResults = document.getElementById("spotifyResults");
+    const wordleBoard = document.getElementById("wordleBoard");
+    const wordleKeyboard = document.getElementById("wordleKeyboard");
+    const wordleStatus = document.getElementById("wordleStatus");
+    const wordleNextGameBtn = document.getElementById("wordleNextGameBtn");
+    const wordleModeButtons = [...document.querySelectorAll("[data-wordle-mode]")];
+    const WORDLE_ROOM = "khaled-nour";
+    const WORDLE_WORDS = [
+      "about", "adore", "after", "agree", "alarm", "album", "alive", "alone",
+      "apple", "beach", "begin", "blame", "bliss", "brave", "bread", "break",
+      "bring", "brown", "build", "candy", "carry", "catch", "cause", "chair",
+      "charm", "chase", "cheer", "chess", "chill", "clean", "clear", "click",
+      "cloud", "coast", "color", "could", "dance", "dream", "drink", "earth",
+      "enjoy", "equal", "faith", "fancy", "feast", "field", "flame", "flour",
+      "focus", "frame", "fresh", "fruit", "funny", "giant", "glove", "grace",
+      "grape", "green", "happy", "heart", "honey", "house", "humor", "ideal",
+      "image", "juice", "laugh", "learn", "lemon", "light", "lunch", "magic",
+      "match", "maybe", "medal", "melon", "mercy", "music", "never", "night",
+      "noble", "ocean", "olive", "orbit", "panda", "peace", "peach", "phone",
+      "piano", "pilot", "pizza", "place", "plant", "plate", "point", "pride",
+      "queen", "quick", "quiet", "radio", "ready", "relax", "right", "river",
+      "roast", "round", "salad", "scale", "share", "shine", "smile", "sound",
+      "space", "spice", "sport", "stand", "start", "steam", "stone", "story",
+      "sugar", "sweet", "table", "taste", "thank", "their", "there", "tiger",
+      "toast", "today", "touch", "trust", "truth", "under", "unity", "visit",
+      "voice", "waste", "water", "whole", "world", "would", "write", "young"
+    ].map((word) => word.trim().toUpperCase());
+    const WORDLE_WORD_SET = new Set(WORDLE_WORDS);
+    const WORDLE_KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+    let unsubscribeWordle = null;
+    let currentWordleGame = null;
+    let wordleDraft = "";
+    let wordleGuessCount = 0;
+    let wordleSubmitting = false;
+
+    function getDailyWord() {
+      const now = new Date();
+      const dayNumber = Math.floor(Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate()
+      ) / 86_400_000);
+      return WORDLE_WORDS[dayNumber % WORDLE_WORDS.length];
+    }
+
+    function scoreWordleGuess(guess, target) {
+      const result = Array(5).fill("absent");
+      const remaining = {};
+      for (let index = 0; index < 5; index += 1) {
+        if (guess[index] === target[index]) {
+          result[index] = "correct";
+        } else {
+          remaining[target[index]] = (remaining[target[index]] || 0) + 1;
+        }
+      }
+      for (let index = 0; index < 5; index += 1) {
+        if (result[index] === "correct") continue;
+        if (remaining[guess[index]] > 0) {
+          result[index] = "present";
+          remaining[guess[index]] -= 1;
+        }
+      }
+      return result;
+    }
+
+    function getWordleKeyColors(game) {
+      const priorities = { absent: 1, present: 2, correct: 3 };
+      const colors = {};
+      for (const guess of game?.guesses || []) {
+        const scores = scoreWordleGuess(guess, game.targetWord);
+        [...guess].forEach((letter, index) => {
+          if (!colors[letter] || priorities[scores[index]] > priorities[colors[letter]]) {
+            colors[letter] = scores[index];
+          }
+        });
+      }
+      return colors;
+    }
+
+    function submitWordleGuess() {
+      if (!currentWordleGame || wordleSubmitting) return;
+      if (wordleDraft.length < 5) {
+        wordleStatus.textContent = "Your guess needs five letters.";
+        return;
+      }
+      if (!WORDLE_WORD_SET.has(wordleDraft)) {
+        wordleStatus.textContent = "Choose a word from the game dictionary.";
+        return;
+      }
+      submitSharedWordleGuess(wordleDraft);
+    }
+
+    function handleWordleKey(key) {
+      const game = currentWordleGame;
+      const email = (currentUser?.email || "").toLowerCase();
+      if (wordleSubmitting || game?.status !== "playing" || game.turnEmail !== email) return;
+      if (key === "ENTER") {
+        submitWordleGuess();
+      } else if (key === "BACKSPACE" || key === "DELETE") {
+        wordleDraft = wordleDraft.slice(0, -1);
+        renderWordleGame(game);
+      } else if (/^[A-Z]$/.test(key) && wordleDraft.length < 5) {
+        wordleDraft += key;
+        renderWordleGame(game);
+      }
+    }
+
+    async function submitSharedWordleGuess(guess) {
+      if (!currentUser) return;
+      wordleSubmitting = true;
+      let submissionError = "";
+      renderWordleGame(currentWordleGame);
+      const gameRef = doc(db, "wordle_games", WORDLE_ROOM);
+      const myEmail = (currentUser.email || "").toLowerCase();
+      try {
+        await runTransaction(db, async (transaction) => {
+          const gameSnapshot = await transaction.get(gameRef);
+          if (!gameSnapshot.exists()) throw new Error("The shared game is not ready yet.");
+          const game = gameSnapshot.data();
+          if (game.status !== "playing" || game.turnEmail !== myEmail) {
+            throw new Error("It is your partner's turn. The board will update automatically.");
+          }
+          if (game.guesses.length >= 6 || game.guesses.includes(guess)) {
+            throw new Error("That guess has already been used, or the game is over.");
+          }
+
+          const guesses = [...game.guesses, guess];
+          const solved = guess === game.targetWord;
+          const outOfGuesses = guesses.length === 6 && !solved;
+          const nextPlayer = myEmail === "khaled@break.app"
+            ? "nour@break.app"
+            : "khaled@break.app";
+          transaction.update(gameRef, {
+            guesses,
+            turnEmail: solved || outOfGuesses ? myEmail : nextPlayer,
+            status: solved ? "won" : outOfGuesses ? "lost" : "playing"
+          });
+        });
+        wordleDraft = "";
+      } catch (error) {
+        console.error("Could not submit the shared Wordle guess:", error);
+        submissionError = error.code === "permission-denied"
+          ? "Firestore rules for Wordle are not deployed yet. Deploy the updated Firestore rules, then refresh."
+          : error.message || "Couldn't submit that guess. Please try again.";
+      } finally {
+        wordleSubmitting = false;
+        renderWordleGame(currentWordleGame);
+        if (submissionError) wordleStatus.textContent = submissionError;
+      }
+    }
+
+    function renderWordleGame(game) {
+      const email = (currentUser?.email || "").toLowerCase();
+      const myTurn = Boolean(game?.status === "playing" && game.turnEmail === email);
+      const canGuess = myTurn && !wordleSubmitting;
+      const guesses = game?.guesses || [];
+      const keyColors = getWordleKeyColors(game);
+      wordleBoard.replaceChildren();
+
+      for (let rowIndex = 0; rowIndex < 6; rowIndex += 1) {
+        const row = document.createElement("div");
+        row.className = "wordle-row";
+        const savedGuess = guesses[rowIndex] || "";
+        const draft = rowIndex === guesses.length && canGuess ? wordleDraft : "";
+        const guess = savedGuess || draft;
+        const scores = savedGuess ? scoreWordleGuess(savedGuess, game.targetWord) : [];
+        for (let column = 0; column < 5; column += 1) {
+          const tile = document.createElement("div");
+          tile.className = "wordle-tile";
+          tile.setAttribute("aria-label", guess[column] || "Empty");
+          tile.textContent = guess[column] || "";
+          if (savedGuess) tile.classList.add(scores[column]);
+          row.append(tile);
+        }
+        wordleBoard.append(row);
+      }
+
+      wordleKeyboard.replaceChildren();
+      WORDLE_KEY_ROWS.forEach((letters, rowIndex) => {
+        const row = document.createElement("div");
+        row.className = "wordle-keyboard-row";
+        if (rowIndex === 2) {
+          const enter = document.createElement("button");
+          enter.type = "button";
+          enter.className = "wide";
+          enter.textContent = "Enter";
+          enter.disabled = !canGuess;
+          enter.addEventListener("click", submitWordleGuess);
+          row.append(enter);
+        }
+        [...letters].forEach((letter) => {
+          const key = document.createElement("button");
+          key.type = "button";
+          key.textContent = letter;
+          key.disabled = !canGuess;
+          if (keyColors[letter]) key.classList.add(keyColors[letter]);
+          key.addEventListener("click", () => handleWordleKey(letter));
+          row.append(key);
+        });
+        if (rowIndex === 2) {
+          const backspace = document.createElement("button");
+          backspace.type = "button";
+          backspace.className = "wide";
+          backspace.textContent = "⌫";
+          backspace.setAttribute("aria-label", "Delete letter");
+          backspace.disabled = !canGuess;
+          backspace.addEventListener("click", () => handleWordleKey("BACKSPACE"));
+          row.append(backspace);
+        }
+        wordleKeyboard.append(row);
+      });
+
+      wordleModeButtons.forEach((button) => {
+        button.disabled = game?.status === "playing";
+      });
+      wordleNextGameBtn.classList.toggle("hidden", !game || !["won", "lost"].includes(game.status));
+
+      if (!game) {
+        wordleStatus.textContent = "Choose Daily or Unlimited to get ready.";
+      } else if (game.status === "waiting") {
+        const readyNames = game.readyEmails.map((readyEmail) =>
+          readyEmail === email ? "you" : partnerName
+        );
+        wordleStatus.textContent = readyNames.includes("you")
+          ? `You're ready for ${game.mode} Wordle. Waiting for ${partnerName} to join.`
+          : `${readyNames[0]} is ready for ${game.mode} Wordle. Choose ${game.mode} to join.`;
+      } else if (game.status === "playing") {
+        wordleStatus.textContent = myTurn
+          ? `Your turn — guess ${guesses.length + 1} of 6.`
+          : `${partnerName} is choosing a word. Your turn is next.`;
+      } else if (game.status === "won") {
+        wordleStatus.textContent = `You solved it together: ${game.targetWord}! Start another when you're ready.`;
+      } else {
+        wordleStatus.textContent = `No guesses left — the word was ${game.targetWord}. Start another when you're ready.`;
+      }
+    }
+
+    async function chooseWordleMode(mode) {
+      if (!currentUser) return;
+      const myEmail = (currentUser.email || "").toLowerCase();
+      const partnerEmail = myEmail === "khaled@break.app"
+        ? "nour@break.app"
+        : "khaled@break.app";
+      const gameRef = doc(db, "wordle_games", WORDLE_ROOM);
+      wordleStatus.textContent = "Getting the shared game ready...";
+      try {
+        await runTransaction(db, async (transaction) => {
+          const gameSnapshot = await transaction.get(gameRef);
+          if (!gameSnapshot.exists()) {
+            transaction.set(gameRef, {
+              participants: ["khaled@break.app", "nour@break.app"],
+              mode,
+              status: "waiting",
+              readyEmails: [myEmail],
+              targetWord: mode === "daily"
+                ? getDailyWord()
+                : WORDLE_WORDS[crypto.getRandomValues(new Uint32Array(1))[0] % WORDLE_WORDS.length],
+              guesses: [],
+              turnEmail: myEmail,
+              createdAt: serverTimestamp()
+            });
+            return;
+          }
+
+          const game = gameSnapshot.data();
+          if (game.status === "playing") {
+            throw new Error("The shared Wordle game is already in progress.");
+          }
+          if (game.status === "waiting") {
+            if (game.mode !== mode) {
+              throw new Error(`Your partner chose ${game.mode}. Choose ${game.mode} to join their game.`);
+            }
+            if (game.readyEmails.includes(myEmail)) {
+              throw new Error(`You're already ready. Waiting for ${partnerName} to join.`);
+            }
+            const readyEmails = [...game.readyEmails, myEmail];
+            transaction.update(gameRef, {
+              readyEmails,
+              status: readyEmails.includes(partnerEmail) ? "playing" : "waiting"
+            });
+            return;
+          }
+
+          transaction.set(gameRef, {
+            participants: ["khaled@break.app", "nour@break.app"],
+            mode,
+            status: "waiting",
+            readyEmails: [myEmail],
+            targetWord: mode === "daily"
+              ? getDailyWord()
+              : WORDLE_WORDS[crypto.getRandomValues(new Uint32Array(1))[0] % WORDLE_WORDS.length],
+            guesses: [],
+            turnEmail: myEmail,
+            createdAt: serverTimestamp()
+          });
+        });
+      } catch (error) {
+        console.error("Could not start shared Wordle:", error);
+        wordleStatus.textContent = error.code === "permission-denied"
+          ? "Firestore rules for Wordle are not deployed yet. Deploy the updated Firestore rules, then refresh."
+          : error.message || "Couldn't start Wordle. Please try again.";
+      }
+    }
+
+    function startWordleListener() {
+      if (unsubscribeWordle) unsubscribeWordle();
+      const gameRef = doc(db, "wordle_games", WORDLE_ROOM);
+      unsubscribeWordle = onSnapshot(gameRef, (snapshot) => {
+        const game = snapshot.exists() ? snapshot.data() : null;
+        if ((game?.guesses.length || 0) !== wordleGuessCount) {
+          wordleDraft = "";
+          wordleGuessCount = game?.guesses.length || 0;
+        }
+        currentWordleGame = game;
+        renderWordleGame(game);
+      }, (error) => {
+        console.error("Could not load shared Wordle:", error);
+        wordleStatus.textContent = error.code === "permission-denied"
+          ? "Firestore rules for Wordle are not deployed yet. Deploy the updated Firestore rules, then refresh."
+          : "Couldn't load the shared game. Check your connection and refresh.";
+      });
+    }
+
+    wordleModeButtons.forEach((button) => {
+      button.addEventListener("click", () => chooseWordleMode(button.dataset.wordleMode));
+    });
+    wordleNextGameBtn.addEventListener("click", () => {
+      chooseWordleMode(currentWordleGame?.mode || "daily");
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.target instanceof HTMLElement
+        && ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
+      if (event.key === "Enter") handleWordleKey("ENTER");
+      else if (event.key === "Backspace") handleWordleKey("BACKSPACE");
+      else if (/^[a-z]$/i.test(event.key)) handleWordleKey(event.key.toUpperCase());
+    });
 
     function spotifyTokenStorageKey() {
       return `break-invite-spotify-${currentUser?.uid || "signed-out"}`;
@@ -1934,6 +2405,10 @@
         unsubscribeMusic();
         unsubscribeMusic = null;
       }
+      if (unsubscribeWordle) {
+        unsubscribeWordle();
+        unsubscribeWordle = null;
+      }
 
       if (user) {
         const email = (user.email || "").toLowerCase();
@@ -1962,8 +2437,13 @@
         showActivity("break");
         startRealtimeListener();
         startMusicListener();
+        startWordleListener();
       } else {
         sharedMusicList.replaceChildren();
+        currentWordleGame = null;
+        wordleDraft = "";
+        wordleGuessCount = 0;
+        renderWordleGame(null);
         updateSpotifyConnectionUI();
         showView(loginView);
       }
