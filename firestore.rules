@@ -146,5 +146,128 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /wordle_games/{gameId} {
+      function isPlayer() {
+        return request.auth != null
+          && request.auth.token.email in ["khaled@break.app", "nour@break.app"];
+      }
+
+      function validGameState() {
+        return request.resource.data.keys().hasOnly([
+            "participants",
+            "mode",
+            "status",
+            "readyEmails",
+            "targetWord",
+            "guesses",
+            "turnEmail",
+            "createdAt"
+          ])
+          && request.resource.data.participants is list
+          && request.resource.data.participants.size() == 2
+          && request.resource.data.participants.hasAll([
+            "khaled@break.app",
+            "nour@break.app"
+          ])
+          && request.resource.data.mode in ["daily", "unlimited"]
+          && request.resource.data.targetWord is string
+          && request.resource.data.targetWord.matches("^[A-Z]{5}$")
+          && request.resource.data.readyEmails is list
+          && request.resource.data.guesses is list
+          && request.resource.data.turnEmail in request.resource.data.participants;
+      }
+
+      allow read: if gameId == "khaled-nour"
+        && isPlayer()
+        && (
+          resource == null
+          || resource.data.participants.hasAny([request.auth.token.email])
+        );
+
+      allow create: if gameId == "khaled-nour"
+        && isPlayer()
+        && validGameState()
+        && request.resource.data.status == "waiting"
+        && request.resource.data.readyEmails.size() == 1
+        && request.resource.data.readyEmails.hasAll([request.auth.token.email])
+        && request.resource.data.guesses.size() == 0
+        && request.resource.data.turnEmail == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if gameId == "khaled-nour"
+        && isPlayer()
+        && resource.data.participants.hasAny([request.auth.token.email])
+        && validGameState()
+        && request.resource.data.participants == resource.data.participants
+        && (
+          (
+            resource.data.status in ["won", "lost"]
+            && request.resource.data.status == "waiting"
+            && request.resource.data.readyEmails.size() == 1
+            && request.resource.data.readyEmails.hasAll([request.auth.token.email])
+            && request.resource.data.guesses.size() == 0
+            && request.resource.data.turnEmail == request.auth.token.email
+            && request.resource.data.createdAt == request.time
+          )
+          || (
+            resource.data.status == "waiting"
+            && request.resource.data.readyEmails.size() == resource.data.readyEmails.size() + 1
+            && request.resource.data.readyEmails.hasAll(resource.data.readyEmails)
+            && request.resource.data.readyEmails.hasAll([request.auth.token.email])
+            && request.resource.data.readyEmails.hasAll(resource.data.participants)
+            && request.resource.data.readyEmails.size() == 2
+            && request.resource.data.guesses == resource.data.guesses
+            && request.resource.data.targetWord == resource.data.targetWord
+            && request.resource.data.mode == resource.data.mode
+            && request.resource.data.turnEmail == resource.data.turnEmail
+            && request.resource.data.status == "playing"
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["readyEmails", "status"])
+          )
+          || (
+            resource.data.status == "playing"
+            && resource.data.turnEmail == request.auth.token.email
+            && request.resource.data.guesses.size() == resource.data.guesses.size() + 1
+            && request.resource.data.guesses.size() <= 6
+            && request.resource.data.guesses.toSet().hasAll(resource.data.guesses.toSet())
+            && request.resource.data.guesses[resource.data.guesses.size()] is string
+            && request.resource.data.guesses[resource.data.guesses.size()].matches("^[A-Z]{5}$")
+            && request.resource.data.readyEmails == resource.data.readyEmails
+            && request.resource.data.targetWord == resource.data.targetWord
+            && request.resource.data.mode == resource.data.mode
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["guesses", "turnEmail", "status"])
+            && (
+              (
+                request.resource.data.guesses[resource.data.guesses.size()]
+                  == resource.data.targetWord
+                && request.resource.data.status == "won"
+                && request.resource.data.turnEmail == request.auth.token.email
+              )
+              || (
+                request.resource.data.guesses[resource.data.guesses.size()]
+                  != resource.data.targetWord
+                && request.resource.data.guesses.size() == 6
+                && request.resource.data.status == "lost"
+                && request.resource.data.turnEmail == request.auth.token.email
+              )
+              || (
+                request.resource.data.guesses[resource.data.guesses.size()]
+                  != resource.data.targetWord
+                && request.resource.data.guesses.size() < 6
+                && request.resource.data.status == "playing"
+                && request.resource.data.turnEmail
+                  == (request.auth.token.email == "khaled@break.app"
+                    ? "nour@break.app"
+                    : "khaled@break.app")
+              )
+            )
+          )
+        );
+
+      allow delete: if false;
+    }
+
   }
 }

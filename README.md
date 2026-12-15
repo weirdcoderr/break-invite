@@ -54,6 +54,16 @@ To enable in-app search:
 
 Spotify's account, app-mode, playback, and API restrictions apply. A Spotify app login is separate from the Break Invite login.
 
+## Shared Wordle
+
+The Games activity contains a cooperative Wordle board for the two Break Invite accounts. Choose Daily or Unlimited; the game starts after both players select the same mode. Guesses and turns sync live, with players alternating guesses on one shared six-row board. The in-app word list is intentionally compact.
+
+Deploy the updated Firestore rules before playing so only the two configured accounts can access and update the shared game:
+
+```sh
+npx --yes firebase-tools@latest deploy --project break-invite --only firestore:rules
+```
+
 ### Firestore rules
 
 Deploy Firestore rules and indexes separately; this does not require Firebase Functions:
