@@ -32,6 +32,32 @@
       --shadow: 0 18px 42px rgba(78, 41, 20, 0.11);
     }
 
+    body.theme-wordle {
+      --bg: #f4f7fc;
+      --bg-glow: #dce8f8;
+      --card: #ffffff;
+      --text: #263248;
+      --muted: #647087;
+      --accent: #5578b8;
+      --accent-hover: #41639f;
+      --soft: #e7eef9;
+      --border: #d3deef;
+      --shadow: 0 18px 42px rgba(37, 49, 73, 0.1);
+    }
+
+    body.theme-song {
+      --bg: #101210;
+      --bg-glow: #26352b;
+      --card: #171a18;
+      --text: #f5f7f5;
+      --muted: #b7c0b9;
+      --accent: #1ed760;
+      --accent-hover: #1abc54;
+      --soft: #222723;
+      --border: #343c36;
+      --shadow: 0 22px 50px rgba(0, 0, 0, 0.38);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -422,6 +448,7 @@
 
     .card {
       width: 100%;
+      min-width: 0;
       max-width: 440px;
       background: var(--card);
       backdrop-filter: blur(12px);
@@ -434,6 +461,32 @@
       z-index: 1;
       animation: cardEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
       transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    body.theme-song .card#songView,
+    body.theme-wordle .card#gamesView {
+      width: min(100%, 700px);
+      max-width: 700px;
+    }
+
+    body.theme-song .card#songView {
+      border-color: #29312b;
+      text-align: left;
+    }
+
+    body.theme-song .card#songView h1,
+    body.theme-song .card#songView > p {
+      text-align: center;
+    }
+
+    body.theme-song .card#songView .user-bar {
+      color: var(--text);
+    }
+
+    body.theme-song .card#songView .activity-select {
+      border-color: #465047;
+      background: #171a18;
+      color: var(--text);
     }
 
     @keyframes cardEnter {
@@ -903,12 +956,94 @@
       cursor: pointer;
     }
 
+    .music-intro {
+      max-width: 520px;
+      margin: 0 auto 20px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .music-library-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .music-library-header h2 {
+      margin: 0 0 4px;
+      font-size: 1.1rem;
+    }
+
+    .music-library-header p {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    body.theme-song .shared-music {
+      padding: 20px;
+      border-color: #303832;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #1d241f, #151816 72%);
+    }
+
+    body.theme-song .spotify-search {
+      border-color: #303832;
+      background: #111412;
+    }
+
+    body.theme-song .spotify-search-form input,
+    body.theme-song .shared-music-form input {
+      border-color: #3a443c;
+      background: #202521;
+      color: var(--text);
+    }
+
+    body.theme-song .spotify-search-form input::placeholder,
+    body.theme-song .shared-music-form input::placeholder {
+      color: #8d9990;
+    }
+
+    body.theme-song .spotify-connect {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #102015;
+    }
+
+    body.theme-song .spotify-connect:hover,
+    body.theme-song .spotify-search-form button:hover,
+    body.theme-song .spotify-track-share:hover,
+    body.theme-song .shared-music-form button:hover {
+      background: var(--accent-hover);
+    }
+
+    body.theme-song .spotify-search-form button,
+    body.theme-song .spotify-track-share,
+    body.theme-song .shared-music-form button {
+      background: var(--accent);
+      color: #102015;
+    }
+
+    body.theme-song .spotify-track {
+      border-color: #303832;
+      background: #202521;
+    }
+
+    body.theme-song .shared-music-item {
+      border-color: #303832;
+      background: #202521;
+    }
+
+    body.theme-song .shared-music-link {
+      color: var(--accent);
+    }
+
     .wordle-game {
-      margin-top: 16px;
-      padding: 16px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--card);
+      max-width: 610px;
+      margin: 18px auto 0;
+      padding: 4px 10px 12px;
+      text-align: center;
     }
 
     .wordle-modes,
@@ -916,19 +1051,45 @@
       display: flex;
       justify-content: center;
       gap: 8px;
-      margin: 12px 0;
+      margin: 0 0 16px;
     }
 
     .wordle-modes button,
     .wordle-actions button {
       border: 0;
-      border-radius: 9px;
-      padding: 10px 14px;
+      border-radius: 12px;
+      padding: 10px 16px;
       background: var(--soft);
       color: var(--text);
       font: inherit;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .wordle-modes button.active,
+    .wordle-actions button {
+      background: #dce3ef;
+      color: #263b59;
+    }
+
+    .wordle-modes button[data-wordle-mode="daily"] {
+      background: #e0f2e7;
+      color: #287044;
+    }
+
+    .wordle-modes button[data-wordle-mode="daily"].active {
+      background: #6aaa64;
+      color: #fff;
+    }
+
+    .wordle-modes button[data-wordle-mode="unlimited"] {
+      background: #e9e4f8;
+      color: #654f96;
+    }
+
+    .wordle-modes button[data-wordle-mode="unlimited"].active {
+      background: #7864ad;
+      color: #fff;
     }
 
     .wordle-modes button:disabled,
@@ -940,7 +1101,7 @@
 
     .wordle-status {
       min-height: 1.4em;
-      margin: 10px 0;
+      margin: 12px 0 14px;
       color: var(--muted);
       text-align: center;
       font-size: 0.85rem;
@@ -949,28 +1110,38 @@
     .wordle-board {
       display: grid;
       grid-template-rows: repeat(6, 1fr);
-      gap: 5px;
-      width: min(100%, 330px);
-      margin: 14px auto 22px;
+      gap: 6px;
+      width: min(100%, 344px);
+      margin: 0 auto 26px;
     }
 
     .wordle-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
+      gap: 6px;
     }
 
     .wordle-tile {
       display: grid;
       aspect-ratio: 1;
       place-items: center;
-      border: 2px solid #d5d9e2;
-      border-radius: 4px;
+      border: 2px solid #c5ccda;
+      border-radius: 2px;
       color: var(--text);
-      background: var(--card);
+      background: #fbfcff;
       font-size: clamp(1.05rem, 6vw, 1.55rem);
       font-weight: 800;
       text-transform: uppercase;
+    }
+
+    .wordle-tile.filled {
+      border-color: #8995aa;
+      animation: wordlePop 0.08s ease-out;
+    }
+
+    @keyframes wordlePop {
+      from { transform: scale(0.94); }
+      to { transform: scale(1); }
     }
 
     .wordle-tile.correct,
@@ -997,7 +1168,7 @@
     .wordle-keyboard {
       display: grid;
       gap: 6px;
-      width: min(100%, 480px);
+      width: min(100%, 600px);
       margin: 0 auto;
     }
 
@@ -1012,14 +1183,24 @@
       flex: 1;
       border: 0;
       border-radius: 5px;
-      padding: 12px 4px;
-      background: #dce1ec;
-      color: #34425b;
+      padding: 13px 4px;
+      background: #e4ecf8;
+      color: #344c70;
       font: inherit;
-      font-size: 0.82rem;
+      font-size: 0.9rem;
       font-weight: 800;
       cursor: pointer;
       text-transform: uppercase;
+    }
+
+    .wordle-keyboard-row:nth-child(2) button:not(.correct, .present, .absent) {
+      background: #ece8f8;
+      color: #50466f;
+    }
+
+    .wordle-keyboard-row:nth-child(3) button:not(.correct, .present, .absent) {
+      background: #dcecf2;
+      color: #31596a;
     }
 
     .wordle-keyboard button.wide {
@@ -1040,6 +1221,42 @@
       .activity-select {
         flex: 1;
         max-width: none;
+      }
+
+      body.theme-song .card#songView,
+      body.theme-wordle .card#gamesView {
+        padding: 20px 14px;
+        border-radius: 18px;
+      }
+
+      .music-library-header {
+        flex-wrap: wrap;
+      }
+
+      .music-library-header > div {
+        width: 100%;
+      }
+
+      .wordle-game {
+        padding: 0;
+      }
+
+      .wordle-board {
+        width: min(100%, 310px);
+        gap: 5px;
+      }
+
+      .wordle-row {
+        gap: 5px;
+      }
+
+      .wordle-keyboard-row {
+        gap: 3px;
+      }
+
+      .wordle-keyboard button {
+        padding: 12px 2px;
+        font-size: 0.78rem;
       }
     }
 
@@ -1170,19 +1387,23 @@
       <button type="button" class="signout-btn" id="signOutSongBtn">Sign out</button>
     </div>
 
-    <h1>Find music with <span class="recipient-name">Nour</span></h1>
-    <p>Search Spotify, then share a track to open and play it on either device.</p>
+    <h1>Your music, together</h1>
+    <p class="music-intro">Find a track, share it with <span class="recipient-name">Nour</span>, and listen from your Spotify account.</p>
 
     <section class="shared-music" aria-labelledby="sharedMusicTitle">
-      <h2 id="sharedMusicTitle">🎵 Shared music</h2>
-      <p class="shared-music-intro">Connect Spotify once to search for tracks. Shared tracks appear here for both of you.</p>
-      <button type="button" class="spotify-connect" id="connectSpotifyBtn">Connect Spotify</button>
-      <button type="button" class="spotify-connect hidden" id="disconnectSpotifyBtn">Disconnect Spotify</button>
+      <header class="music-library-header">
+        <div>
+          <h2 id="sharedMusicTitle">Your shared library</h2>
+          <p>New songs from you and <span class="recipient-name">Nour</span></p>
+        </div>
+        <button type="button" class="spotify-connect" id="connectSpotifyBtn">Connect Spotify</button>
+        <button type="button" class="spotify-connect hidden" id="disconnectSpotifyBtn">Disconnect</button>
+      </header>
       <p class="spotify-search-status" id="spotifyConnectionStatus" role="status" aria-live="polite"></p>
       <section class="spotify-search" aria-labelledby="spotifySearchTitle">
-        <h3 id="spotifySearchTitle">Find a track</h3>
+        <h3 id="spotifySearchTitle">Find your next song</h3>
         <form class="spotify-search-form" id="spotifySearchForm">
-          <input type="search" id="spotifySearchInput" placeholder="Search songs or artists" autocomplete="off" required />
+          <input type="search" id="spotifySearchInput" placeholder="What do you want to play?" autocomplete="off" required />
           <button type="submit" id="spotifySearchBtn">Search</button>
         </form>
         <p class="spotify-search-status" id="spotifySearchStatus" role="status" aria-live="polite"></p>
@@ -1203,10 +1424,10 @@
     </section>
   </main>
 
-  <!-- Activity: Shared Wordle -->
+  <!-- Activity: Solo Wordle -->
   <main class="card hidden" id="gamesView">
     <div class="top-meta">
-      <span class="badge"><span class="live-dot" aria-hidden="true"></span>🎮 Games</span>
+      <span class="badge"><span class="live-dot" aria-hidden="true"></span>Daily word game</span>
       <span class="live-clock" id="clockGames">--:--</span>
     </div>
     <div class="user-bar">
@@ -1220,18 +1441,18 @@
       <span>Signed in as <strong class="sender-name">Khaled</strong></span>
       <button type="button" class="signout-btn" id="signOutGamesBtn">Sign out</button>
     </div>
-    <h1>Wordle together</h1>
-    <p>Take turns guessing the same five-letter word. The game starts when both of you are ready.</p>
-    <section class="wordle-game" aria-label="Shared Wordle game">
+    <h1>Wordle</h1>
+    <p>Guess the five-letter word in six tries.</p>
+    <section class="wordle-game" aria-label="Wordle game">
       <div class="wordle-modes" id="wordleModes">
-        <button type="button" data-wordle-mode="daily">Daily</button>
-        <button type="button" data-wordle-mode="unlimited">Unlimited</button>
+        <button type="button" data-wordle-mode="daily"><span aria-hidden="true">⟳</span> Daily</button>
+        <button type="button" data-wordle-mode="unlimited"><span aria-hidden="true">∞</span> Unlimited</button>
       </div>
-      <p class="wordle-status" id="wordleStatus" role="status" aria-live="polite">Choose Daily or Unlimited to get ready.</p>
+      <p class="wordle-status" id="wordleStatus" role="status" aria-live="polite">Choose Daily or Unlimited to play.</p>
       <div class="wordle-board" id="wordleBoard" aria-label="Six rows of five guesses"></div>
       <div class="wordle-keyboard" id="wordleKeyboard" aria-label="Wordle keyboard"></div>
       <div class="wordle-actions">
-        <button type="button" class="hidden" id="wordleNextGameBtn">Start another game</button>
+        <button type="button" class="hidden" id="wordleNextGameBtn">New unlimited game</button>
       </div>
     </section>
   </main>
@@ -1312,7 +1533,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
     import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDPX05h894tMAIH8PMq9b56l6JOcJerhRs",
@@ -1452,7 +1673,6 @@
     const wordleStatus = document.getElementById("wordleStatus");
     const wordleNextGameBtn = document.getElementById("wordleNextGameBtn");
     const wordleModeButtons = [...document.querySelectorAll("[data-wordle-mode]")];
-    const WORDLE_ROOM = "khaled-nour";
     const WORDLE_WORDS = [
       "about", "adore", "after", "agree", "alarm", "album", "alive", "alone",
       "apple", "beach", "begin", "blame", "bliss", "brave", "bread", "break",
@@ -1475,20 +1695,68 @@
     ].map((word) => word.trim().toUpperCase());
     const WORDLE_WORD_SET = new Set(WORDLE_WORDS);
     const WORDLE_KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
-    let unsubscribeWordle = null;
     let currentWordleGame = null;
+    let activeWordleMode = null;
     let wordleDraft = "";
-    let wordleGuessCount = 0;
-    let wordleSubmitting = false;
 
-    function getDailyWord() {
-      const now = new Date();
-      const dayNumber = Math.floor(Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate()
-      ) / 86_400_000);
-      return WORDLE_WORDS[dayNumber % WORDLE_WORDS.length];
+    function getWordleDateKey(date = new Date()) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    function getWordleStorageKey(mode) {
+      const datePart = mode === "daily" ? `:${getWordleDateKey()}` : "";
+      return `break-invite-wordle:${currentUser.uid}:${mode}${datePart}`;
+    }
+
+    function createWordleGame(mode) {
+      const dateKey = getWordleDateKey();
+      const dayNumber = Math.floor(Date.parse(`${dateKey}T00:00:00Z`) / 86_400_000);
+      return {
+        mode,
+        dateKey,
+        targetWord: mode === "daily"
+          ? WORDLE_WORDS[((dayNumber % WORDLE_WORDS.length) + WORDLE_WORDS.length) % WORDLE_WORDS.length]
+          : WORDLE_WORDS[crypto.getRandomValues(new Uint32Array(1))[0] % WORDLE_WORDS.length],
+        guesses: [],
+        status: "playing"
+      };
+    }
+
+    function loadWordleGame(mode) {
+      if (!currentUser) return null;
+      try {
+        const saved = localStorage.getItem(getWordleStorageKey(mode));
+        if (!saved) return null;
+        const game = JSON.parse(saved);
+        if (game.mode !== mode
+          || !WORDLE_WORD_SET.has(game.targetWord)
+          || !Array.isArray(game.guesses)
+          || game.guesses.length > 6
+          || game.guesses.some((guess) => !WORDLE_WORD_SET.has(guess))
+          || !["playing", "won", "lost"].includes(game.status)) {
+          localStorage.removeItem(getWordleStorageKey(mode));
+          return null;
+        }
+        return game;
+      } catch (error) {
+        console.error("Could not load the saved Wordle game:", error);
+        wordleStatus.textContent = "Could not read the saved game. Check browser storage and try again.";
+        return null;
+      }
+    }
+
+    function saveWordleGame() {
+      if (!currentUser || !currentWordleGame) return false;
+      try {
+        localStorage.setItem(
+          getWordleStorageKey(currentWordleGame.mode),
+          JSON.stringify(currentWordleGame)
+        );
+        return true;
+      } catch (error) {
+        console.error("Could not save the Wordle game:", error);
+        return false;
+      }
     }
 
     function scoreWordleGuess(guess, target) {
@@ -1526,7 +1794,7 @@
     }
 
     function submitWordleGuess() {
-      if (!currentWordleGame || wordleSubmitting) return;
+      if (!currentWordleGame || currentWordleGame.status !== "playing") return;
       if (wordleDraft.length < 5) {
         wordleStatus.textContent = "Your guess needs five letters.";
         return;
@@ -1535,72 +1803,35 @@
         wordleStatus.textContent = "Choose a word from the game dictionary.";
         return;
       }
-      submitSharedWordleGuess(wordleDraft);
+      currentWordleGame.guesses.push(wordleDraft);
+      if (wordleDraft === currentWordleGame.targetWord) {
+        currentWordleGame.status = "won";
+      } else if (currentWordleGame.guesses.length === 6) {
+        currentWordleGame.status = "lost";
+      }
+      wordleDraft = "";
+      const saved = saveWordleGame();
+      renderWordleGame();
+      if (!saved) wordleStatus.textContent = "Could not save your game. Allow browser storage and try again.";
     }
 
     function handleWordleKey(key) {
       const game = currentWordleGame;
-      const email = (currentUser?.email || "").toLowerCase();
-      if (wordleSubmitting || game?.status !== "playing" || game.turnEmail !== email) return;
+      if (game?.status !== "playing" || gamesView.classList.contains("hidden")) return;
       if (key === "ENTER") {
         submitWordleGuess();
       } else if (key === "BACKSPACE" || key === "DELETE") {
         wordleDraft = wordleDraft.slice(0, -1);
-        renderWordleGame(game);
+        renderWordleGame();
       } else if (/^[A-Z]$/.test(key) && wordleDraft.length < 5) {
         wordleDraft += key;
-        renderWordleGame(game);
+        renderWordleGame();
       }
     }
 
-    async function submitSharedWordleGuess(guess) {
-      if (!currentUser) return;
-      wordleSubmitting = true;
-      let submissionError = "";
-      renderWordleGame(currentWordleGame);
-      const gameRef = doc(db, "wordle_games", WORDLE_ROOM);
-      const myEmail = (currentUser.email || "").toLowerCase();
-      try {
-        await runTransaction(db, async (transaction) => {
-          const gameSnapshot = await transaction.get(gameRef);
-          if (!gameSnapshot.exists()) throw new Error("The shared game is not ready yet.");
-          const game = gameSnapshot.data();
-          if (game.status !== "playing" || game.turnEmail !== myEmail) {
-            throw new Error("It is your partner's turn. The board will update automatically.");
-          }
-          if (game.guesses.length >= 6 || game.guesses.includes(guess)) {
-            throw new Error("That guess has already been used, or the game is over.");
-          }
-
-          const guesses = [...game.guesses, guess];
-          const solved = guess === game.targetWord;
-          const outOfGuesses = guesses.length === 6 && !solved;
-          const nextPlayer = myEmail === "khaled@break.app"
-            ? "nour@break.app"
-            : "khaled@break.app";
-          transaction.update(gameRef, {
-            guesses,
-            turnEmail: solved || outOfGuesses ? myEmail : nextPlayer,
-            status: solved ? "won" : outOfGuesses ? "lost" : "playing"
-          });
-        });
-        wordleDraft = "";
-      } catch (error) {
-        console.error("Could not submit the shared Wordle guess:", error);
-        submissionError = error.code === "permission-denied"
-          ? "Firestore rules for Wordle are not deployed yet. Deploy the updated Firestore rules, then refresh."
-          : error.message || "Couldn't submit that guess. Please try again.";
-      } finally {
-        wordleSubmitting = false;
-        renderWordleGame(currentWordleGame);
-        if (submissionError) wordleStatus.textContent = submissionError;
-      }
-    }
-
-    function renderWordleGame(game) {
-      const email = (currentUser?.email || "").toLowerCase();
-      const myTurn = Boolean(game?.status === "playing" && game.turnEmail === email);
-      const canGuess = myTurn && !wordleSubmitting;
+    function renderWordleGame() {
+      const game = currentWordleGame;
+      const canGuess = game?.status === "playing";
       const guesses = game?.guesses || [];
       const keyColors = getWordleKeyColors(game);
       wordleBoard.replaceChildren();
@@ -1610,13 +1841,14 @@
         row.className = "wordle-row";
         const savedGuess = guesses[rowIndex] || "";
         const draft = rowIndex === guesses.length && canGuess ? wordleDraft : "";
-        const guess = savedGuess || draft;
         const scores = savedGuess ? scoreWordleGuess(savedGuess, game.targetWord) : [];
         for (let column = 0; column < 5; column += 1) {
           const tile = document.createElement("div");
           tile.className = "wordle-tile";
-          tile.setAttribute("aria-label", guess[column] || "Empty");
-          tile.textContent = guess[column] || "";
+          const letter = savedGuess[column] || draft[column] || "";
+          tile.setAttribute("aria-label", letter || "Empty");
+          tile.textContent = letter;
+          if (letter) tile.classList.add("filled");
           if (savedGuess) tile.classList.add(scores[column]);
           row.append(tile);
         }
@@ -1627,14 +1859,21 @@
       WORDLE_KEY_ROWS.forEach((letters, rowIndex) => {
         const row = document.createElement("div");
         row.className = "wordle-keyboard-row";
+        const enter = document.createElement("button");
+        const backspace = document.createElement("button");
         if (rowIndex === 2) {
-          const enter = document.createElement("button");
           enter.type = "button";
           enter.className = "wide";
           enter.textContent = "Enter";
           enter.disabled = !canGuess;
           enter.addEventListener("click", submitWordleGuess);
           row.append(enter);
+          backspace.type = "button";
+          backspace.className = "wide";
+          backspace.textContent = "⌫";
+          backspace.setAttribute("aria-label", "Delete letter");
+          backspace.disabled = !canGuess;
+          backspace.addEventListener("click", () => handleWordleKey("BACKSPACE"));
         }
         [...letters].forEach((letter) => {
           const key = document.createElement("button");
@@ -1645,136 +1884,61 @@
           key.addEventListener("click", () => handleWordleKey(letter));
           row.append(key);
         });
-        if (rowIndex === 2) {
-          const backspace = document.createElement("button");
-          backspace.type = "button";
-          backspace.className = "wide";
-          backspace.textContent = "⌫";
-          backspace.setAttribute("aria-label", "Delete letter");
-          backspace.disabled = !canGuess;
-          backspace.addEventListener("click", () => handleWordleKey("BACKSPACE"));
-          row.append(backspace);
-        }
+        if (rowIndex === 2) row.append(backspace);
         wordleKeyboard.append(row);
       });
 
       wordleModeButtons.forEach((button) => {
-        button.disabled = game?.status === "playing";
+        button.classList.toggle("active", button.dataset.wordleMode === activeWordleMode);
+        button.setAttribute(
+          "aria-pressed",
+          button.dataset.wordleMode === activeWordleMode ? "true" : "false"
+        );
       });
-      wordleNextGameBtn.classList.toggle("hidden", !game || !["won", "lost"].includes(game.status));
+      wordleNextGameBtn.classList.toggle(
+        "hidden",
+        game?.mode !== "unlimited" || !["won", "lost"].includes(game.status)
+      );
 
       if (!game) {
-        wordleStatus.textContent = "Choose Daily or Unlimited to get ready.";
-      } else if (game.status === "waiting") {
-        const readyNames = game.readyEmails.map((readyEmail) =>
-          readyEmail === email ? "you" : partnerName
-        );
-        wordleStatus.textContent = readyNames.includes("you")
-          ? `You're ready for ${game.mode} Wordle. Waiting for ${partnerName} to join.`
-          : `${readyNames[0]} is ready for ${game.mode} Wordle. Choose ${game.mode} to join.`;
+        wordleStatus.textContent = "Choose Daily or Unlimited to play.";
       } else if (game.status === "playing") {
-        wordleStatus.textContent = myTurn
-          ? `Your turn — guess ${guesses.length + 1} of 6.`
-          : `${partnerName} is choosing a word. Your turn is next.`;
+        wordleStatus.textContent = `${6 - guesses.length} ${6 - guesses.length === 1 ? "guess" : "guesses"} remaining.`;
       } else if (game.status === "won") {
-        wordleStatus.textContent = `You solved it together: ${game.targetWord}! Start another when you're ready.`;
+        wordleStatus.textContent = game.mode === "daily"
+          ? "Brilliant! Come back tomorrow for a new daily word."
+          : "Brilliant! Start a new unlimited game when you're ready.";
       } else {
-        wordleStatus.textContent = `No guesses left — the word was ${game.targetWord}. Start another when you're ready.`;
+        wordleStatus.textContent = `The word was ${game.targetWord}.`
+          + (game.mode === "unlimited" ? " Start a new game to play again." : " Come back tomorrow for a new word.");
       }
     }
 
-    async function chooseWordleMode(mode) {
+    function chooseWordleMode(mode) {
+      if (!currentUser || !["daily", "unlimited"].includes(mode)) return;
+      activeWordleMode = mode;
+      wordleDraft = "";
+      const savedGame = loadWordleGame(mode);
+      currentWordleGame = savedGame || createWordleGame(mode);
+      const saved = savedGame || saveWordleGame();
+      renderWordleGame();
+      if (!saved) wordleStatus.textContent = "Could not save your game. Allow browser storage and try again.";
+    }
+
+    function startNewUnlimitedWordle() {
       if (!currentUser) return;
-      const myEmail = (currentUser.email || "").toLowerCase();
-      const partnerEmail = myEmail === "khaled@break.app"
-        ? "nour@break.app"
-        : "khaled@break.app";
-      const gameRef = doc(db, "wordle_games", WORDLE_ROOM);
-      wordleStatus.textContent = "Getting the shared game ready...";
-      try {
-        await runTransaction(db, async (transaction) => {
-          const gameSnapshot = await transaction.get(gameRef);
-          if (!gameSnapshot.exists()) {
-            transaction.set(gameRef, {
-              participants: ["khaled@break.app", "nour@break.app"],
-              mode,
-              status: "waiting",
-              readyEmails: [myEmail],
-              targetWord: mode === "daily"
-                ? getDailyWord()
-                : WORDLE_WORDS[crypto.getRandomValues(new Uint32Array(1))[0] % WORDLE_WORDS.length],
-              guesses: [],
-              turnEmail: myEmail,
-              createdAt: serverTimestamp()
-            });
-            return;
-          }
-
-          const game = gameSnapshot.data();
-          if (game.status === "playing") {
-            throw new Error("The shared Wordle game is already in progress.");
-          }
-          if (game.status === "waiting") {
-            if (game.mode !== mode) {
-              throw new Error(`Your partner chose ${game.mode}. Choose ${game.mode} to join their game.`);
-            }
-            if (game.readyEmails.includes(myEmail)) {
-              throw new Error(`You're already ready. Waiting for ${partnerName} to join.`);
-            }
-            const readyEmails = [...game.readyEmails, myEmail];
-            transaction.update(gameRef, {
-              readyEmails,
-              status: readyEmails.includes(partnerEmail) ? "playing" : "waiting"
-            });
-            return;
-          }
-
-          transaction.set(gameRef, {
-            participants: ["khaled@break.app", "nour@break.app"],
-            mode,
-            status: "waiting",
-            readyEmails: [myEmail],
-            targetWord: mode === "daily"
-              ? getDailyWord()
-              : WORDLE_WORDS[crypto.getRandomValues(new Uint32Array(1))[0] % WORDLE_WORDS.length],
-            guesses: [],
-            turnEmail: myEmail,
-            createdAt: serverTimestamp()
-          });
-        });
-      } catch (error) {
-        console.error("Could not start shared Wordle:", error);
-        wordleStatus.textContent = error.code === "permission-denied"
-          ? "Firestore rules for Wordle are not deployed yet. Deploy the updated Firestore rules, then refresh."
-          : error.message || "Couldn't start Wordle. Please try again.";
-      }
-    }
-
-    function startWordleListener() {
-      if (unsubscribeWordle) unsubscribeWordle();
-      const gameRef = doc(db, "wordle_games", WORDLE_ROOM);
-      unsubscribeWordle = onSnapshot(gameRef, (snapshot) => {
-        const game = snapshot.exists() ? snapshot.data() : null;
-        if ((game?.guesses.length || 0) !== wordleGuessCount) {
-          wordleDraft = "";
-          wordleGuessCount = game?.guesses.length || 0;
-        }
-        currentWordleGame = game;
-        renderWordleGame(game);
-      }, (error) => {
-        console.error("Could not load shared Wordle:", error);
-        wordleStatus.textContent = error.code === "permission-denied"
-          ? "Firestore rules for Wordle are not deployed yet. Deploy the updated Firestore rules, then refresh."
-          : "Couldn't load the shared game. Check your connection and refresh.";
-      });
+      activeWordleMode = "unlimited";
+      wordleDraft = "";
+      currentWordleGame = createWordleGame("unlimited");
+      const saved = saveWordleGame();
+      renderWordleGame();
+      if (!saved) wordleStatus.textContent = "Could not save your game. Allow browser storage and try again.";
     }
 
     wordleModeButtons.forEach((button) => {
       button.addEventListener("click", () => chooseWordleMode(button.dataset.wordleMode));
     });
-    wordleNextGameBtn.addEventListener("click", () => {
-      chooseWordleMode(currentWordleGame?.mode || "daily");
-    });
+    wordleNextGameBtn.addEventListener("click", startNewUnlimitedWordle);
     document.addEventListener("keydown", (event) => {
       if (event.target instanceof HTMLElement
         && ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
@@ -2353,6 +2517,8 @@
       coffeeStatus.classList.remove("show");
 
       document.body.classList.toggle("theme-coffee", theme === "coffee");
+      document.body.classList.toggle("theme-wordle", view === gamesView);
+      document.body.classList.toggle("theme-song", view === songView);
       flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
       const activity = view === songView ? "song" : view === gamesView ? "games" : "break";
       document.querySelectorAll(".activity-select").forEach((select) => {
@@ -2405,11 +2571,6 @@
         unsubscribeMusic();
         unsubscribeMusic = null;
       }
-      if (unsubscribeWordle) {
-        unsubscribeWordle();
-        unsubscribeWordle = null;
-      }
-
       if (user) {
         const email = (user.email || "").toLowerCase();
         const profile = USER_PROFILES[email] || {
@@ -2437,13 +2598,12 @@
         showActivity("break");
         startRealtimeListener();
         startMusicListener();
-        startWordleListener();
       } else {
         sharedMusicList.replaceChildren();
         currentWordleGame = null;
+        activeWordleMode = null;
         wordleDraft = "";
-        wordleGuessCount = 0;
-        renderWordleGame(null);
+        renderWordleGame();
         updateSpotifyConnectionUI();
         showView(loginView);
       }
