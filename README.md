@@ -4,6 +4,8 @@
 
 Background phone notifications use a Cloudflare Worker and ntfy, so this app does not need Firebase Cloud Functions or a Firebase billing-plan upgrade. The Worker verifies Firebase ID tokens, checks invite documents through the existing Firestore rules, and sends to recipient topics held as Cloudflare secrets. The app source does not contain the topics.
 
+Pending coffee and lunch invitations remain actionable for five minutes. Older pending invitations are hidden and won't trigger a new in-app alert.
+
 ### Deploy the Worker
 
 1. Create a Cloudflare account and install/use Wrangler from Cloud Shell:
@@ -54,10 +56,10 @@ Spotify's account, app-mode, playback, and API restrictions apply. A Spotify app
 
 ### Firestore rules
 
-Deploy rule changes separately; this does not require Firebase Functions:
+Deploy Firestore rules and indexes separately; this does not require Firebase Functions:
 
 ```sh
-npx --yes firebase-tools@latest deploy --project break-invite --only firestore:rules
+npx --yes firebase-tools@latest deploy --project break-invite --only firestore:rules,firestore:indexes
 ```
 
 The ntfy topics are unguessable bearer secrets, not private authenticated channels. Do not commit them, share them publicly, or reuse the old topic names from repository history. Cloudflare Worker free-tier limits and ntfy availability apply.
