@@ -27,6 +27,12 @@ function readStringField(fields, name) {
   return fields?.[name]?.stringValue || "";
 }
 
+function readEmailArrayField(fields, name) {
+  return (fields?.[name]?.arrayValue?.values || [])
+    .map((item) => item?.stringValue?.toLowerCase())
+    .filter(Boolean);
+}
+
 function getTopic(email, env) {
   const topic = email === "khaled@break.app"
     ? env.NTFY_TOPIC_KHALED
@@ -72,6 +78,29 @@ async function readInvite(inviteId, idToken, projectId) {
   };
 }
 
+async function readSharedSong(musicId, idToken, projectId) {
+  const path = `projects/${encodeURIComponent(projectId)}/databases/(default)/documents/shared_music/${encodeURIComponent(musicId)}`;
+  const response = await fetch(`https://firestore.googleapis.com/v1/${path}`, {
+    headers: { Authorization: `Bearer ${idToken}` }
+  });
+  if ([401, 403, 404].includes(response.status)) return null;
+  if (!response.ok) {
+    throw new Error(`Firestore returned HTTP ${response.status}.`);
+  }
+  const document = await response.json();
+  const fields = document.fields || {};
+  return {
+    fromEmail: readStringField(fields, "fromEmail").toLowerCase(),
+    fromName: readStringField(fields, "fromName"),
+    toEmail: readStringField(fields, "toEmail").toLowerCase(),
+    toName: readStringField(fields, "toName"),
+    participants: readEmailArrayField(fields, "participants"),
+    spotifyUrl: readStringField(fields, "spotifyUrl"),
+    trackName: readStringField(fields, "trackName"),
+    artistNames: readStringField(fields, "artistNames")
+  };
+}
+
 function isValidInvite(invite) {
   const from = profiles[invite.fromEmail];
   const to = profiles[invite.toEmail];
@@ -82,6 +111,21 @@ function isValidInvite(invite) {
     && invite.fromName === from.name
     && invite.toName === to.name
     && ["lunch", "coffee"].includes(invite.type);
+}
+
+function isValidSharedSong(song) {
+  const from = profiles[song.fromEmail];
+  const to = profiles[song.toEmail];
+  return from
+    && to
+    && from.partner === song.toEmail
+    && to.partner === song.fromEmail
+    && song.fromName === from.name
+    && song.toName === to.name
+    && song.participants.length === 2
+    && song.participants.includes(song.fromEmail)
+    && song.participants.includes(song.toEmail)
+    && /^https:\/\/open\.spotify\.com\/(track|album|playlist)\/[A-Za-z0-9]{22}$/.test(song.spotifyUrl);
 }
 
 async function sendNotification(topic, title, body, appUrl) {
@@ -153,41 +197,57 @@ export default {
     } catch {
       return jsonResponse({ error: "Invalid JSON body." }, 400, env.APP_ORIGIN);
     }
-    if (!input || !["invite", "reply"].includes(input.event)
-      || typeof input.inviteId !== "string"
-      || !/^[A-Za-z0-9_-]{1,64}$/.test(input.inviteId)) {
+    const musicEvent = input?.event === "music";
+    const recordId = musicEvent ? input?.musicId : input?.inviteId;
+    if (!input || !["invite", "reply", "music"].includes(input.event)
+      || typeof recordId !== "string"
+      || !/^[A-Za-z0-9_-]{1,64}$/.test(recordId)) {
       return jsonResponse({ error: "Invalid notification request." }, 400, env.APP_ORIGIN);
     }
 
-    let invite;
+    let record;
     try {
-      invite = await readInvite(input.inviteId, user.idToken, env.FIREBASE_PROJECT_ID);
+      record = musicEvent
+        ? await readSharedSong(recordId, user.idToken, env.FIREBASE_PROJECT_ID)
+        : await readInvite(recordId, user.idToken, env.FIREBASE_PROJECT_ID);
     } catch (error) {
-      console.error("Could not read the invite from Firestore:", error);
-      return jsonResponse({ error: "Could not verify the invite." }, 502, env.APP_ORIGIN);
-    }
-    if (!invite || !isValidInvite(invite)) {
-      return jsonResponse({ error: "Invite not found or not authorized." }, 403, env.APP_ORIGIN);
+      console.error(`Could not read the ${musicEvent ? "shared song" : "invite"} from Firestore:`, error);
+      return jsonResponse({ error: `Could not verify the ${musicEvent ? "shared song" : "invite"}.` }, 502, env.APP_ORIGIN);
     }
 
     let recipientEmail;
     let title;
     let body;
-    if (input.event === "invite") {
-      if (invite.fromEmail !== user.email || invite.status !== "pending") {
-        return jsonResponse({ error: "Invite notification is not authorized." }, 403, env.APP_ORIGIN);
+    if (musicEvent) {
+      if (!record || !isValidSharedSong(record) || record.fromEmail !== user.email) {
+        return jsonResponse({ error: "Shared song not found or not authorized." }, 403, env.APP_ORIGIN);
       }
-      recipientEmail = invite.toEmail;
-      const breakName = invite.type === "coffee" ? "coffee" : "lunch";
-      title = `${invite.fromName} invited you for ${breakName}`;
-      body = invite.customMessage || invite.message || "Time for a break!";
+      recipientEmail = record.toEmail;
+      title = `${record.fromName} shared a song`;
+      const track = [record.trackName, record.artistNames].filter(Boolean).join(" — ").slice(0, 280);
+      body = track
+        ? `${track}\nOpen Break Invite to listen.`
+        : "A new song was shared with you. Open Break Invite to listen.";
     } else {
-      if (invite.toEmail !== user.email || !["accepted", "wait"].includes(invite.status)) {
-        return jsonResponse({ error: "Reply notification is not authorized." }, 403, env.APP_ORIGIN);
+      if (!record || !isValidInvite(record)) {
+        return jsonResponse({ error: "Invite not found or not authorized." }, 403, env.APP_ORIGIN);
       }
-      recipientEmail = invite.fromEmail;
-      title = `${invite.toName} replied`;
-      body = invite.status === "accepted" ? "On my way! 💖" : "Give me 2 mins ⏳";
+      if (input.event === "invite") {
+        if (record.fromEmail !== user.email || record.status !== "pending") {
+          return jsonResponse({ error: "Invite notification is not authorized." }, 403, env.APP_ORIGIN);
+        }
+        recipientEmail = record.toEmail;
+        const breakName = record.type === "coffee" ? "coffee" : "lunch";
+        title = `${record.fromName} invited you for ${breakName}`;
+        body = record.customMessage || record.message || "Time for a break!";
+      } else {
+        if (record.toEmail !== user.email || !["accepted", "wait"].includes(record.status)) {
+          return jsonResponse({ error: "Reply notification is not authorized." }, 403, env.APP_ORIGIN);
+        }
+        recipientEmail = record.fromEmail;
+        title = `${record.toName} replied`;
+        body = record.status === "accepted" ? "On my way! 💖" : "Give me 2 mins ⏳";
+      }
     }
 
     const topic = getTopic(recipientEmail, env);

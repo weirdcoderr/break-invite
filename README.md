@@ -2,7 +2,9 @@
 
 ## Notifications without Firebase Functions
 
-Background phone notifications use a Cloudflare Worker and ntfy, so this app does not need Firebase Cloud Functions or a Firebase billing-plan upgrade. The Worker verifies Firebase ID tokens, checks invite documents through the existing Firestore rules, and sends to recipient topics held as Cloudflare secrets. The app source does not contain the topics.
+Background phone notifications use a Cloudflare Worker and ntfy, so this app does not need Firebase Cloud Functions or a Firebase billing-plan upgrade. The Worker verifies Firebase ID tokens, checks invite and shared-song documents through the existing Firestore rules, and sends to recipient topics held as Cloudflare secrets. The app source does not contain the topics.
+
+Sharing a song also sends a notification to the recipient's existing ntfy topic. The notification opens the Break Invite site when tapped; the recipient must still subscribe to their topic in the ntfy app.
 
 Pending coffee and lunch invitations remain actionable for five minutes. Older pending invitations are hidden and won't trigger a new in-app alert.
 

@@ -2209,8 +2209,18 @@
           sharedSong.albumName = metadata.albumName.slice(0, 200);
           if (metadata.imageUrl) sharedSong.imageUrl = metadata.imageUrl;
         }
-        await addDoc(collection(db, "shared_music"), sharedSong);
-        return `Song shared with ${partnerName} 💖`;
+        const sharedSongRef = await addDoc(collection(db, "shared_music"), sharedSong);
+        try {
+          await callNotificationWorker("/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: "music", musicId: sharedSongRef.id })
+          });
+          return `Song shared with ${partnerName} 💖`;
+        } catch (notificationError) {
+          console.error("Song was shared, but phone notification failed:", notificationError);
+          return `Song shared with ${partnerName}, but the phone alert failed: ${notificationError.message}`;
+        }
       } finally {
         button.disabled = false;
       }

@@ -2,6 +2,9 @@
   "name": "break-invite-notifications",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
   "dependencies": {
     "jose": "^6.0.11"
   }
