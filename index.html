@@ -1058,6 +1058,7 @@
       justify-content: center;
       gap: 8px;
       margin: 0 0 16px;
+      flex-wrap: wrap;
     }
 
     .wordle-modes button,
@@ -1111,6 +1112,14 @@
       color: var(--muted);
       text-align: center;
       font-size: 0.85rem;
+    }
+
+    .wordle-hint {
+      min-height: 1.2em;
+      margin: 0 0 12px;
+      color: #654f96;
+      font-size: 0.85rem;
+      font-weight: 700;
     }
 
     .wordle-board {
@@ -1456,9 +1465,12 @@
         <button type="button" data-wordle-mode="unlimited"><span aria-hidden="true">∞</span> Unlimited</button>
       </div>
       <p class="wordle-status" id="wordleStatus" role="status" aria-live="polite">Choose Daily or Unlimited to play.</p>
+      <p class="wordle-hint" id="wordleHintText" role="status" aria-live="polite"></p>
       <div class="wordle-board" id="wordleBoard" aria-label="Six rows of five guesses"></div>
       <div class="wordle-keyboard" id="wordleKeyboard" aria-label="Wordle keyboard"></div>
       <div class="wordle-actions">
+        <button type="button" class="hidden" id="wordleHintBtn">Get a hint</button>
+        <button type="button" class="hidden" id="wordleResetBtn">Reset game</button>
         <button type="button" class="hidden" id="wordleNextGameBtn">New unlimited game</button>
       </div>
     </section>
@@ -1679,6 +1691,9 @@
     const wordleBoard = document.getElementById("wordleBoard");
     const wordleKeyboard = document.getElementById("wordleKeyboard");
     const wordleStatus = document.getElementById("wordleStatus");
+    const wordleHintText = document.getElementById("wordleHintText");
+    const wordleHintBtn = document.getElementById("wordleHintBtn");
+    const wordleResetBtn = document.getElementById("wordleResetBtn");
     const wordleNextGameBtn = document.getElementById("wordleNextGameBtn");
     const wordleModeButtons = [...document.querySelectorAll("[data-wordle-mode]")];
     const WORDLE_WORDS = [
@@ -1728,7 +1743,8 @@
           ? WORDLE_WORDS[((dayNumber % WORDLE_WORDS.length) + WORDLE_WORDS.length) % WORDLE_WORDS.length]
           : WORDLE_WORDS[crypto.getRandomValues(new Uint32Array(1))[0] % WORDLE_WORDS.length],
         guesses: [],
-        status: "playing"
+        status: "playing",
+        hint: null
       };
     }
 
@@ -1743,10 +1759,17 @@
           || !Array.isArray(game.guesses)
           || game.guesses.length > 6
           || game.guesses.some((guess) => !/^[A-Z]{5}$/.test(guess))
+          || (game.hint !== undefined && game.hint !== null
+            && (typeof game.hint !== "object"
+              || !Number.isInteger(game.hint.position)
+              || game.hint.position < 0
+              || game.hint.position > 4
+              || game.hint.letter !== game.targetWord[game.hint.position]))
           || !["playing", "won", "lost"].includes(game.status)) {
           localStorage.removeItem(getWordleStorageKey(mode));
           return null;
         }
+        if (game.hint === undefined) game.hint = null;
         return game;
       } catch (error) {
         console.error("Could not load the saved Wordle game:", error);
@@ -1823,6 +1846,27 @@
       const saved = saveWordleGame();
       renderWordleGame();
       if (!saved) wordleStatus.textContent = "Could not save your game. Allow browser storage and try again.";
+    }
+
+    function revealWordleHint() {
+      const game = currentWordleGame;
+      if (!game || game.status !== "playing" || game.hint) return;
+
+      const knownPositions = new Set();
+      game.guesses.forEach((guess) => {
+        scoreWordleGuess(guess, game.targetWord).forEach((score, index) => {
+          if (score === "correct") knownPositions.add(index);
+        });
+      });
+      const hiddenPositions = [0, 1, 2, 3, 4].filter((index) => !knownPositions.has(index));
+      if (hiddenPositions.length === 0) return;
+
+      const randomIndex = crypto.getRandomValues(new Uint32Array(1))[0] % hiddenPositions.length;
+      const position = hiddenPositions[randomIndex];
+      game.hint = { letter: game.targetWord[position], position };
+      const saved = saveWordleGame();
+      renderWordleGame();
+      if (!saved) wordleStatus.textContent = "Could not save your hint. Allow browser storage and try again.";
     }
 
     function handleWordleKey(key) {
@@ -1909,6 +1953,12 @@
         "hidden",
         game?.mode !== "unlimited" || !["won", "lost"].includes(game.status)
       );
+      wordleHintBtn.classList.toggle("hidden", !game);
+      wordleHintBtn.disabled = !canGuess || Boolean(game?.hint);
+      wordleResetBtn.classList.toggle("hidden", !game);
+      wordleHintText.textContent = game?.hint
+        ? `Hint: ${game.hint.letter} is in position ${game.hint.position + 1}.`
+        : "";
 
       if (!game) {
         wordleStatus.textContent = "Choose Daily or Unlimited to play.";
@@ -1945,9 +1995,29 @@
       if (!saved) wordleStatus.textContent = "Could not save your game. Allow browser storage and try again.";
     }
 
+    function resetWordleGame() {
+      if (!currentWordleGame) return;
+      const mode = currentWordleGame.mode;
+      if (!window.confirm(`Reset your ${mode === "daily" ? "Daily" : "Unlimited"} game? This will clear your guesses.`)) return;
+      activeWordleMode = mode;
+      wordleDraft = "";
+      currentWordleGame = createWordleGame(mode);
+      const saved = saveWordleGame();
+      renderWordleGame();
+      if (saved) {
+        wordleStatus.textContent = mode === "daily"
+          ? "Daily game reset. Today's word stays the same."
+          : "Unlimited game reset with a new word.";
+      } else {
+        wordleStatus.textContent = "Could not reset your game. Allow browser storage and try again.";
+      }
+    }
+
     wordleModeButtons.forEach((button) => {
       button.addEventListener("click", () => chooseWordleMode(button.dataset.wordleMode));
     });
+    wordleHintBtn.addEventListener("click", revealWordleHint);
+    wordleResetBtn.addEventListener("click", resetWordleGame);
     wordleNextGameBtn.addEventListener("click", startNewUnlimitedWordle);
     document.addEventListener("keydown", (event) => {
       if (event.target instanceof HTMLElement
