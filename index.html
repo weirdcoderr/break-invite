@@ -1190,6 +1190,7 @@
 
     const SPOTIFY_CLIENT_ID = "0e3d75d4270e4d90aef234dc836c9e2f";
     const SPOTIFY_REDIRECT_URI = new URL("./", window.location.href).href;
+    const INVITE_EXPIRY_MS = 5 * 60 * 1000;
     const NOTIFICATION_WORKER_URL = "https://break-invite-notifications.weirdcoderr-break.workers.dev";
     const USER_PROFILES = {
       "khaled@break.app": {
@@ -1232,9 +1233,26 @@
     let partnerName = "Nour";
     let unsubscribeInvites = null;
     let unsubscribeMusic = null;
+    let inviteExpiryTimer = null;
+    let latestInviteSnapshot = null;
     let activeInviteId = null;
     let lastNotifiedKey = null;
     const pageLoadedAt = Date.now();
+
+    function getInviteCreatedAt(data) {
+      if (typeof data.createdAt?.toMillis === "function") {
+        return data.createdAt.toMillis();
+      }
+      return typeof data.clientTs === "number" ? data.clientTs : NaN;
+    }
+
+    function isActiveInvite(data, now = Date.now()) {
+      const createdAt = getInviteCreatedAt(data);
+      return data.status === "pending"
+        && Number.isFinite(createdAt)
+        && now >= createdAt
+        && now - createdAt < INVITE_EXPIRY_MS;
+    }
 
     function getRecipient(currentSender) {
       return currentSender === "Khaled" ? "Nour" : partnerName;
@@ -1476,7 +1494,21 @@
         if (response.status === 429) {
           throw new Error("Spotify search is busy. Please wait a moment and try again.");
         }
-        throw new Error(`Spotify search failed (HTTP ${response.status}).`);
+        const responseBody = await response.text();
+        let spotifyError = responseBody.slice(0, 240);
+        try {
+          const parsed = JSON.parse(responseBody);
+          spotifyError = parsed.error?.message || parsed.error_description || spotifyError;
+        } catch {
+          // Spotify may return a non-JSON error body.
+        }
+        if (response.status === 403) {
+          throw new Error(
+            `Spotify denied track search (HTTP 403${spotifyError ? `: ${spotifyError}` : ""}). ` +
+            "Check Spotify Developer Dashboard access for the account you connected, then disconnect and reconnect."
+          );
+        }
+        throw new Error(`Spotify search failed (HTTP ${response.status}${spotifyError ? `: ${spotifyError}` : ""}).`);
       }
       const result = await response.json();
       return result.tracks?.items || [];
@@ -1725,7 +1757,11 @@
         sharedMusicList.replaceChildren();
         const errorMessage = document.createElement("p");
         errorMessage.className = "shared-music-empty";
-        errorMessage.textContent = "Couldn't load shared songs. Please refresh and try again.";
+        errorMessage.textContent = error.code === "failed-precondition"
+          ? "Firestore needs the shared-music index. Run `npx --yes firebase-tools@latest deploy --project break-invite --only firestore:indexes`, then refresh."
+          : error.code === "permission-denied"
+            ? "Firestore denied access to shared songs. Sign out and back in, then try again."
+            : `Couldn't load shared songs (${error.code || "unknown error"}). Check your connection and refresh.`;
         sharedMusicList.append(errorMessage);
       });
     }
@@ -1847,6 +1883,10 @@
 
       document.body.classList.toggle("theme-coffee", theme === "coffee");
       flowerGarden.classList.toggle("hidden", view !== chooserView && view !== loginView);
+      const activity = view === songView ? "song" : view === gamesView ? "games" : "break";
+      document.querySelectorAll(".activity-select").forEach((select) => {
+        select.value = activity;
+      });
       view.classList.remove("hidden");
       updateClocks();
     }
@@ -1885,6 +1925,11 @@
         unsubscribeInvites();
         unsubscribeInvites = null;
       }
+      if (inviteExpiryTimer) {
+        clearTimeout(inviteExpiryTimer);
+        inviteExpiryTimer = null;
+      }
+      latestInviteSnapshot = null;
       if (unsubscribeMusic) {
         unsubscribeMusic();
         unsubscribeMusic = null;
@@ -1914,7 +1959,7 @@
           console.error("Spotify connection callback failed:", error);
           spotifyConnectionStatus.textContent = error.message;
         }
-        showView(chooserView);
+        showActivity("break");
         startRealtimeListener();
         startMusicListener();
       } else {
@@ -1997,18 +2042,25 @@
         limit(20)
       );
 
-      unsubscribeInvites = onSnapshot(q, (snapshot) => {
+      function renderInvites(snapshot) {
+        latestInviteSnapshot = snapshot;
+        if (inviteExpiryTimer) {
+          clearTimeout(inviteExpiryTimer);
+          inviteExpiryTimer = null;
+        }
+        const now = Date.now();
         const incomingInvite = snapshot.docs.find((docSnap) => {
           const data = docSnap.data();
           return data.fromEmail !== myEmail
-            && data.status === "pending";
+            && isActiveInvite(data, now);
         });
 
         if (incomingInvite) {
           const inviteId = incomingInvite.id;
           const data = incomingInvite.data();
           const eventKey = `${inviteId}_${data.status}`;
-          const isFreshEvent = data.clientTs >= pageLoadedAt - 5000;
+          const createdAt = getInviteCreatedAt(data);
+          const isFreshEvent = createdAt >= pageLoadedAt - 5000;
           const isNewEvent = lastNotifiedKey !== eventKey;
 
           activeInviteId = inviteId;
@@ -2016,7 +2068,7 @@
           pendingInvite.classList.remove("hidden");
           pendingInviteError.classList.add("hidden");
 
-          if (isNewEvent) {
+          if (isNewEvent && isFreshEvent) {
             lastNotifiedKey = eventKey;
             const icon = data.type === "coffee" ? "☕" : "🥗";
             toastTag.textContent = `${icon} Live ${data.type === "coffee" ? "Coffee" : "Lunch"} Invite`;
@@ -2029,12 +2081,14 @@
             toastActions.classList.remove("hidden");
             incomingToast.classList.add("show");
 
-            if (isFreshEvent) {
-              playChime();
-              spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
-              showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
-            }
+            playChime();
+            spawnBurst(data.type === "coffee" ? ["☕", "🤎", "✨", "🥐", "🌸"] : ["💖", "✨", "🌸", "🚀", "🍓"]);
+            showNativeNotification(`${icon} ${data.fromName} invited you!`, data.message);
           }
+          inviteExpiryTimer = setTimeout(
+            () => renderInvites(latestInviteSnapshot),
+            Math.max(0, createdAt + INVITE_EXPIRY_MS - now)
+          );
         } else {
           activeInviteId = null;
           pendingInvite.classList.add("hidden");
@@ -2068,6 +2122,14 @@
             showNativeNotification("Break Invite Reply", replyText);
           }
         }
+      }
+      unsubscribeInvites = onSnapshot(q, renderInvites, (error) => {
+        console.error("Could not load break invites:", error);
+        activeInviteId = null;
+        pendingInvite.classList.add("hidden");
+        incomingToast.classList.remove("show");
+        pendingInviteError.textContent = "Couldn't load break invites. Refresh the page and try again.";
+        pendingInviteError.classList.remove("hidden");
       });
     }
 
