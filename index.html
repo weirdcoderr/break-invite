@@ -875,6 +875,12 @@
       opacity: 0.65;
     }
 
+    .spotify-search-form .spotify-search-cancel {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+    }
+
     .spotify-search-status {
       min-height: 1em;
       margin: 8px 0 0;
@@ -1405,6 +1411,7 @@
         <form class="spotify-search-form" id="spotifySearchForm">
           <input type="search" id="spotifySearchInput" placeholder="What do you want to play?" autocomplete="off" required />
           <button type="submit" id="spotifySearchBtn">Search</button>
+          <button type="button" class="spotify-search-cancel hidden" id="spotifySearchCancelBtn">Cancel</button>
         </form>
         <p class="spotify-search-status" id="spotifySearchStatus" role="status" aria-live="polite"></p>
         <div class="spotify-results" id="spotifyResults" aria-live="polite"></div>
@@ -1666,6 +1673,7 @@
     const spotifySearchForm = document.getElementById("spotifySearchForm");
     const spotifySearchInput = document.getElementById("spotifySearchInput");
     const spotifySearchBtn = document.getElementById("spotifySearchBtn");
+    const spotifySearchCancelBtn = document.getElementById("spotifySearchCancelBtn");
     const spotifySearchStatus = document.getElementById("spotifySearchStatus");
     const spotifyResults = document.getElementById("spotifyResults");
     const wordleBoard = document.getElementById("wordleBoard");
@@ -1698,6 +1706,8 @@
     let currentWordleGame = null;
     let activeWordleMode = null;
     let wordleDraft = "";
+    let spotifySearchRequestId = 0;
+    let spotifySearchController = null;
 
     function getWordleDateKey(date = new Date()) {
       return date.toISOString().slice(0, 10);
@@ -1732,7 +1742,7 @@
           || !WORDLE_WORD_SET.has(game.targetWord)
           || !Array.isArray(game.guesses)
           || game.guesses.length > 6
-          || game.guesses.some((guess) => !WORDLE_WORD_SET.has(guess))
+          || game.guesses.some((guess) => !/^[A-Z]{5}$/.test(guess))
           || !["playing", "won", "lost"].includes(game.status)) {
           localStorage.removeItem(getWordleStorageKey(mode));
           return null;
@@ -1799,8 +1809,8 @@
         wordleStatus.textContent = "Your guess needs five letters.";
         return;
       }
-      if (!WORDLE_WORD_SET.has(wordleDraft)) {
-        wordleStatus.textContent = "Choose a word from the game dictionary.";
+      if (!/^[A-Z]{5}$/.test(wordleDraft)) {
+        wordleStatus.textContent = "Use five letters for your guess.";
         return;
       }
       currentWordleGame.guesses.push(wordleDraft);
@@ -2110,20 +2120,21 @@
       return updatedTokens.accessToken;
     }
 
-    async function searchSpotifyTracks(queryText, retry = true) {
+    async function searchSpotifyTracks(queryText, retry = true, signal) {
       const accessToken = await getSpotifyAccessToken();
       const url = new URL("https://api.spotify.com/v1/search");
       url.search = new URLSearchParams({
         q: queryText,
         type: "track",
-        limit: "8"
+        limit: "5"
       }).toString();
       const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${accessToken}` }
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal
       });
       if (response.status === 401 && retry) {
         await getSpotifyAccessToken(true);
-        return searchSpotifyTracks(queryText, false);
+        return searchSpotifyTracks(queryText, false, signal);
       }
       if (!response.ok) {
         if (response.status === 429) {
@@ -2146,8 +2157,26 @@
         throw new Error(`Spotify search failed (HTTP ${response.status}${spotifyError ? `: ${spotifyError}` : ""}).`);
       }
       const result = await response.json();
-      return result.tracks?.items || [];
+      return (result.tracks?.items || []).slice(0, 5);
     }
+
+    function cancelSpotifySearch(showMessage = false) {
+      spotifySearchRequestId += 1;
+      spotifySearchController?.abort();
+      spotifySearchController = null;
+      spotifySearchBtn.disabled = false;
+      spotifySearchCancelBtn.classList.add("hidden");
+      spotifyResults.replaceChildren();
+      spotifySearchStatus.textContent = showMessage ? "Search cancelled." : "";
+    }
+
+    spotifySearchInput.addEventListener("input", () => {
+      cancelSpotifySearch();
+    });
+
+    spotifySearchCancelBtn.addEventListener("click", () => {
+      cancelSpotifySearch(true);
+    });
 
     async function shareSpotifyUrl(url, button = sendMusicBtn, metadata = null) {
       const spotifyLink = parseSpotifyUrl(url);
@@ -2213,21 +2242,30 @@
       event.preventDefault();
       const queryText = spotifySearchInput.value.trim();
       if (queryText.length < 2) {
+        cancelSpotifySearch();
         spotifySearchStatus.textContent = "Enter at least two characters to search.";
         return;
       }
 
+      spotifySearchController?.abort();
+      const requestId = ++spotifySearchRequestId;
+      const controller = new AbortController();
+      spotifySearchController = controller;
       spotifySearchBtn.disabled = true;
+      spotifySearchCancelBtn.classList.remove("hidden");
       spotifySearchStatus.textContent = "Searching Spotify...";
       spotifyResults.replaceChildren();
       try {
-        const tracks = await searchSpotifyTracks(queryText);
+        const tracks = await searchSpotifyTracks(queryText, true, controller.signal);
+        if (requestId !== spotifySearchRequestId
+          || controller.signal.aborted
+          || spotifySearchInput.value.trim() !== queryText) return;
         if (tracks.length === 0) {
           spotifySearchStatus.textContent = "No tracks found. Try another search.";
           return;
         }
 
-        spotifySearchStatus.textContent = `${tracks.length} tracks found.`;
+        spotifySearchStatus.textContent = `${tracks.length} tracks shown.`;
         tracks.forEach((track) => {
           const trackCard = document.createElement("article");
           trackCard.className = "spotify-track";
@@ -2286,10 +2324,15 @@
           spotifyResults.append(trackCard);
         });
       } catch (error) {
+        if (requestId !== spotifySearchRequestId || controller.signal.aborted) return;
         console.error("Spotify search failed:", error);
         spotifySearchStatus.textContent = error.message;
       } finally {
-        spotifySearchBtn.disabled = false;
+        if (requestId === spotifySearchRequestId) {
+          spotifySearchController = null;
+          spotifySearchBtn.disabled = false;
+          spotifySearchCancelBtn.classList.add("hidden");
+        }
       }
     });
 
