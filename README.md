@@ -58,7 +58,7 @@ Spotify's account, app-mode, playback, and API restrictions apply. A Spotify app
 
 ## Wordle
 
-The Games activity contains a solo six-guess word game with Daily and Unlimited modes. Progress is saved locally in the signed-in browser; it is not shared or synchronized between people. The in-app word list is intentionally compact.
+The Games activity contains a solo Unlimited word game. Guesses must be in the bundled five-letter English dictionary; the answer list stays focused on common words. Progress is saved locally in the signed-in browser and is not shared or synchronized. Unlimited starts on Easy (six guesses), moves to Medium (five) and Hard (four) after wins, and Reset returns the game to Easy. The guess dictionary is based on the CC0 English word list used by the `word-list` package; see `WORD-LIST-LICENSE.txt`.
 
 ### Firestore rules
 

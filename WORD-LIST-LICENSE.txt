@@ -1,0 +1,9 @@
+The five-letter dictionary entries are derived from the English word list
+distributed by the `word-list` package. That package identifies
+https://github.com/lorenbrichter/Words as the source; the upstream repository
+is licensed under CC0 1.0 Universal.
+
+The `word-list` package itself is MIT licensed (Copyright (c) Sindre Sorhus),
+but no package code is included here.
+
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
