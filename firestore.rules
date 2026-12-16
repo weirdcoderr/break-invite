@@ -2,6 +2,70 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isWordlePlayer() {
+      return request.auth != null
+        && request.auth.token.email in ["khaled@break.app", "nour@break.app"];
+    }
+
+    function isValidSharedWordleGame(data) {
+      return data.keys().hasOnly([
+          "mode",
+          "targetWord",
+          "guesses",
+          "status",
+          "difficulty",
+          "hint",
+          "nextDifficulty",
+          "turnEmail",
+          "participants",
+          "updatedAt"
+        ])
+        && data.keys().hasAll([
+          "mode",
+          "targetWord",
+          "guesses",
+          "status",
+          "difficulty",
+          "hint",
+          "nextDifficulty",
+          "turnEmail",
+          "participants",
+          "updatedAt"
+        ])
+        && data.mode == "unlimited"
+        && data.targetWord is string
+        && data.targetWord.matches("^[A-Z]{5}$")
+        && data.guesses is list
+        && (
+          (data.difficulty == "easy" && data.guesses.size() <= 6)
+          || (data.difficulty == "medium" && data.guesses.size() <= 5)
+          || (data.difficulty == "hard" && data.guesses.size() <= 4)
+        )
+        && data.status in ["playing", "won", "lost"]
+        && data.turnEmail in ["khaled@break.app", "nour@break.app"]
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants.hasAll(["khaled@break.app", "nour@break.app"])
+        && (
+          data.hint == null
+          || (
+            data.hint is map
+            && data.hint.keys().hasOnly(["letter", "position"])
+            && data.hint.keys().hasAll(["letter", "position"])
+            && data.hint.letter is string
+            && data.hint.letter.matches("^[A-Z]$")
+            && data.hint.position is int
+            && data.hint.position >= 0
+            && data.hint.position <= 4
+          )
+        )
+        && (
+          data.nextDifficulty == null
+          || data.nextDifficulty in ["easy", "medium", "hard"]
+        )
+        && data.updatedAt == request.time;
+    }
+
     match /break_invites/{inviteId} {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly([
@@ -144,6 +208,16 @@ service cloud.firestore {
         && resource.data.participants.hasAny([request.auth.token.email]);
 
       allow update, delete: if false;
+    }
+
+    match /wordle_games/{gameId} {
+      allow read: if gameId == "shared" && isWordlePlayer();
+
+      allow create, update: if gameId == "shared"
+        && isWordlePlayer()
+        && isValidSharedWordleGame(request.resource.data);
+
+      allow delete: if false;
     }
 
   }
