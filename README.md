@@ -58,7 +58,7 @@ Spotify's account, app-mode, playback, and API restrictions apply. A Spotify app
 
 ## Wordle
 
-The Games activity contains a solo Unlimited word game. Guesses must be in the bundled five-letter English dictionary; the answer list stays focused on common words. Progress is saved locally in the signed-in browser and is not shared or synchronized. Unlimited starts on Easy (six guesses), moves to Medium (five) and Hard (four) after wins, and Reset returns the game to Easy. The guess dictionary is based on the CC0 English word list used by the `word-list` package; see `WORD-LIST-LICENSE.txt`.
+The Games activity contains a shared Unlimited Wordle board. Both signed-in players see the same guesses live and take turns. Guesses must be in the bundled five-letter English dictionary; the answer list stays focused on common words. Unlimited starts on Easy (six guesses), moves to Medium (five) and Hard (four) after wins, and Reset clears the shared board and returns it to Easy. The guess dictionary is based on the CC0 English word list used by the `word-list` package; see `WORD-LIST-LICENSE.txt`.
 
 ### Firestore rules
 
@@ -67,5 +67,7 @@ Deploy Firestore rules and indexes separately; this does not require Firebase Fu
 ```sh
 npx --yes firebase-tools@latest deploy --project break-invite --only firestore:rules,firestore:indexes
 ```
+
+Deploy Firestore rules after merging changes that add a shared collection. Until then, the current security rules block shared Wordle reads and writes.
 
 The ntfy topics are unguessable bearer secrets, not private authenticated channels. Do not commit them, share them publicly, or reuse the old topic names from repository history. Cloudflare Worker free-tier limits and ntfy availability apply.
