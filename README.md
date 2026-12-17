@@ -10,12 +10,14 @@ Pending coffee and lunch invitations remain actionable for five minutes. Older p
 
 ### Deploy the Worker
 
-1. Create a Cloudflare account and install/use Wrangler from Cloud Shell:
+1. Create a Cloudflare API token with **Account → Workers Scripts → Edit** permission for the account that owns the Worker. In Cloud Shell, export it as a secret environment variable (do not paste it into source files or commit it), then install/use Wrangler:
 
    ```sh
    cd worker
    npm install
-   npx wrangler login
+   read -s -p "Cloudflare API token: " CLOUDFLARE_API_TOKEN
+   export CLOUDFLARE_API_TOKEN
+   printf '\n'
    ```
 
 2. Generate two separate high-entropy topic names and keep them private:
@@ -36,9 +38,10 @@ Pending coffee and lunch invitations remain actionable for five minutes. Older p
 
    ```sh
    npx wrangler deploy
+   unset CLOUDFLARE_API_TOKEN
    ```
 
-4. Copy the `workers.dev` URL printed by Wrangler into `NOTIFICATION_WORKER_URL` in `index.html`, then publish that change to GitHub Pages.
+4. Copy the `workers.dev` URL printed by Wrangler into `NOTIFICATION_WORKER_URL` in the root `index.html`, then publish that file to GitHub Pages. Confirm `index.html` is included at the archive/repository root if deploying from a bundle.
 
 5. On each phone, install the ntfy app, sign in to Break Invite, select **Set up phone alerts**, and subscribe to the displayed topic in ntfy. Each account sees only its own topic.
 
@@ -68,6 +71,8 @@ Deploy Firestore rules and indexes separately; this does not require Firebase Fu
 npx --yes firebase-tools@latest deploy --project break-invite --only firestore:rules,firestore:indexes
 ```
 
-Deploy Firestore rules after merging changes that add a shared collection. Until then, the current security rules block shared Wordle reads and writes.
+Deploy Firestore rules and indexes after changes to shared data or notification behavior. This update adds delivery-ledger permissions and switches shared-list ordering to server timestamps; deploy these rules and indexes before using the updated site or Worker.
 
 The ntfy topics are unguessable bearer secrets, not private authenticated channels. Do not commit them, share them publicly, or reuse the old topic names from repository history. Cloudflare Worker free-tier limits and ntfy availability apply.
+
+If a Cloudflare API token or ntfy topic was exposed, revoke/replace it before deployment. Update the two Worker secrets with newly generated, separate topics, then have both recipients subscribe to their new topic in the ntfy app.

@@ -33,6 +33,140 @@ function readEmailArrayField(fields, name) {
     .filter(Boolean);
 }
 
+function getFirestoreDocumentUrl(projectId, collectionName, documentId) {
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${collectionName}/${encodeURIComponent(documentId)}`;
+}
+
+function getNotificationDeliveryId(event, sourceId, sourceStatus) {
+  const statusPart = event === "reply" ? `_${sourceStatus}` : "";
+  return `notify_${event}_${sourceId}${statusPart}`;
+}
+
+async function readNotificationDelivery(deliveryId, idToken, projectId) {
+  const response = await fetch(getFirestoreDocumentUrl(
+    projectId,
+    "notification_deliveries",
+    deliveryId
+  ), {
+    headers: { Authorization: `Bearer ${idToken}` }
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`Firestore returned HTTP ${response.status} while checking notification delivery.`);
+  }
+  const document = await response.json();
+  return {
+    status: readStringField(document.fields, "status"),
+    updatedAt: document.fields?.updatedAt?.timestampValue || "",
+    updateTime: document.updateTime || ""
+  };
+}
+
+async function writeNotificationDelivery({
+  deliveryId,
+  event,
+  fromEmail,
+  sourceId,
+  sourceStatus,
+  status,
+  updateTime,
+  idToken,
+  projectId
+}) {
+  const url = new URL(getFirestoreDocumentUrl(
+    projectId,
+    "notification_deliveries",
+    deliveryId
+  ));
+  if (updateTime) {
+    url.searchParams.append("updateMask.fieldPaths", "status");
+    url.searchParams.append("updateMask.fieldPaths", "updatedAt");
+    url.searchParams.set("currentDocument.updateTime", updateTime);
+  } else {
+    url.searchParams.set("currentDocument.exists", "false");
+  }
+
+  const fields = {
+    status: { stringValue: status },
+    updatedAt: { timestampValue: new Date().toISOString() }
+  };
+  if (!updateTime) {
+    fields.event = { stringValue: event };
+    fields.fromEmail = { stringValue: fromEmail };
+    fields.sourceId = { stringValue: sourceId };
+    if (sourceStatus) fields.sourceStatus = { stringValue: sourceStatus };
+  }
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ fields })
+  });
+  if ([409, 412].includes(response.status)) return null;
+  if (!response.ok) {
+    throw new Error(`Firestore returned HTTP ${response.status} while recording notification delivery.`);
+  }
+  const document = await response.json();
+  if (!document.updateTime) {
+    throw new Error("Firestore did not return a notification delivery update time.");
+  }
+  return document.updateTime;
+}
+
+async function claimNotificationDelivery({
+  deliveryId,
+  event,
+  fromEmail,
+  sourceId,
+  sourceStatus,
+  idToken,
+  projectId
+}) {
+  const leaseMs = 6 * 60 * 1000;
+  let existing = await readNotificationDelivery(deliveryId, idToken, projectId);
+  if (existing?.status === "delivered") return null;
+  if (existing?.status === "sending"
+    && Date.now() - Date.parse(existing.updatedAt) < leaseMs) return null;
+
+  const updateTime = existing?.updateTime || "";
+  const claimedAt = await writeNotificationDelivery({
+    deliveryId,
+    event,
+    fromEmail,
+    sourceId,
+    sourceStatus,
+    status: "sending",
+    updateTime,
+    idToken,
+    projectId
+  });
+  if (claimedAt) return claimedAt;
+
+  existing = await readNotificationDelivery(deliveryId, idToken, projectId);
+  if (existing?.status === "delivered") return null;
+  if (existing?.status === "sending"
+    && Date.now() - Date.parse(existing.updatedAt) < leaseMs) return null;
+  throw new Error("Could not claim this notification for delivery.");
+}
+
+async function finishNotificationDelivery({
+  deliveryId,
+  status,
+  updateTime,
+  idToken,
+  projectId
+}) {
+  return writeNotificationDelivery({
+    deliveryId,
+    status,
+    updateTime,
+    idToken,
+    projectId
+  });
+}
+
 function getTopic(email, env) {
   const topic = email === "khaled@break.app"
     ? env.NTFY_TOPIC_KHALED
@@ -129,14 +263,18 @@ function isValidSharedSong(song) {
 }
 
 async function sendNotification(topic, title, body, appUrl) {
-  const response = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+  const response = await fetch("https://ntfy.sh", {
     method: "POST",
     headers: {
-      Title: title,
-      Priority: "high",
-      Click: appUrl
+      "Content-Type": "application/json"
     },
-    body
+    body: JSON.stringify({
+      topic,
+      title,
+      message: body,
+      priority: 5,
+      click: appUrl
+    })
   });
   if (!response.ok) {
     throw new Error(`ntfy returned HTTP ${response.status}.`);
@@ -255,11 +393,54 @@ export default {
       return jsonResponse({ error: "Recipient notification topic is not configured." }, 503, env.APP_ORIGIN);
     }
 
+    const sourceStatus = input.event === "reply" ? record.status : "";
+    const deliveryId = getNotificationDeliveryId(input.event, recordId, sourceStatus);
+    let deliveryLease;
+    try {
+      deliveryLease = await claimNotificationDelivery({
+        deliveryId,
+        event: input.event,
+        fromEmail: user.email,
+        sourceId: recordId,
+        sourceStatus,
+        idToken: user.idToken,
+        projectId: env.FIREBASE_PROJECT_ID
+      });
+    } catch (error) {
+      console.error("Could not claim notification delivery:", error);
+      return jsonResponse({ error: "Could not safely queue the phone notification." }, 502, env.APP_ORIGIN);
+    }
+    if (!deliveryLease) {
+      return jsonResponse({ sent: true, deduplicated: true }, 200, env.APP_ORIGIN);
+    }
+
     try {
       await sendNotification(topic, title, body, env.APP_URL);
     } catch (error) {
       console.error("Could not send ntfy notification:", error);
+      try {
+        await finishNotificationDelivery({
+          deliveryId,
+          status: "failed",
+          updateTime: deliveryLease,
+          idToken: user.idToken,
+          projectId: env.FIREBASE_PROJECT_ID
+        });
+      } catch (deliveryError) {
+        console.error("Could not release failed notification delivery:", deliveryError);
+      }
       return jsonResponse({ error: "Could not send the phone notification." }, 502, env.APP_ORIGIN);
+    }
+    try {
+      await finishNotificationDelivery({
+        deliveryId,
+        status: "delivered",
+        updateTime: deliveryLease,
+        idToken: user.idToken,
+        projectId: env.FIREBASE_PROJECT_ID
+      });
+    } catch (error) {
+      console.error("Phone notification was sent, but delivery state could not be saved:", error);
     }
     return jsonResponse({ sent: true }, 200, env.APP_ORIGIN);
   }
