@@ -302,7 +302,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    if (url.pathname !== "/topic" && url.pathname !== "/notify") {
+    if (!["/topic", "/notify", "/test-notification"].includes(url.pathname)) {
       return new Response("Not found", { status: 404 });
     }
 
@@ -323,6 +323,25 @@ export default {
         return jsonResponse({ error: "Notification topic is not configured." }, 503, env.APP_ORIGIN);
       }
       return jsonResponse({ topic }, 200, env.APP_ORIGIN);
+    }
+
+    if (url.pathname === "/test-notification" && request.method === "POST") {
+      const topic = getTopic(user.email, env);
+      if (!topic) {
+        return jsonResponse({ error: "Notification topic is not configured." }, 503, env.APP_ORIGIN);
+      }
+      try {
+        await sendNotification(
+          topic,
+          "Break Invite phone alert test",
+          "If you received this, this ntfy topic is subscribed on your device.",
+          env.APP_URL
+        );
+      } catch (error) {
+        console.error("Could not send ntfy test notification:", error);
+        return jsonResponse({ error: "Could not send the test notification." }, 502, env.APP_ORIGIN);
+      }
+      return jsonResponse({ sent: true }, 200, env.APP_ORIGIN);
     }
 
     if (url.pathname !== "/notify" || request.method !== "POST") {
