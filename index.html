@@ -1601,10 +1601,15 @@
     const pageLoadedAt = Date.now();
 
     function getInviteCreatedAt(data) {
-      if (typeof data.createdAt?.toMillis === "function") {
-        return data.createdAt.toMillis();
-      }
-      return typeof data.clientTs === "number" ? data.clientTs : NaN;
+      return typeof data.createdAt?.toMillis === "function"
+        ? data.createdAt.toMillis()
+        : NaN;
+    }
+
+    function getInviteRepliedAt(data) {
+      return typeof data.repliedAt?.toMillis === "function"
+        ? data.repliedAt.toMillis()
+        : NaN;
     }
 
     function isActiveInvite(data, now = Date.now()) {
@@ -2333,7 +2338,6 @@
           toName: getRecipient(sender),
           participants: [myEmail, recipientEmail],
           spotifyUrl: spotifyLink.url,
-          clientTs: Date.now(),
           createdAt: serverTimestamp()
         };
         if (metadata) {
@@ -2569,7 +2573,7 @@
       const q = query(
         collection(db, "shared_music"),
         where("participants", "array-contains", myEmail),
-        orderBy("clientTs", "desc"),
+        orderBy("createdAt", "desc"),
         limit(5)
       );
 
@@ -2874,8 +2878,7 @@
         message,
         customMessage: trimmedMessage,
         status: "pending",
-        createdAt: serverTimestamp(),
-        clientTs: Date.now()
+        createdAt: serverTimestamp()
       });
       return inviteRef.id;
     }
@@ -2885,7 +2888,7 @@
       const q = query(
         collection(db, "break_invites"),
         where("participants", "array-contains", myEmail),
-        orderBy("clientTs", "desc"),
+        orderBy("createdAt", "desc"),
         limit(20)
       );
 
@@ -2946,7 +2949,7 @@
           const data = docSnap.data();
           return data.fromEmail === myEmail
             && data.status !== "pending"
-            && data.clientTs >= pageLoadedAt - 5000;
+            && getInviteRepliedAt(data) >= pageLoadedAt - 5000;
         });
 
         if (latestReply) {
@@ -2995,7 +2998,10 @@
       pendingInviteError.classList.add("hidden");
       try {
         const inviteId = activeInviteId;
-        await updateDoc(doc(db, "break_invites", inviteId), { status });
+        await updateDoc(doc(db, "break_invites", inviteId), {
+          status,
+          repliedAt: serverTimestamp()
+        });
         pendingInvite.classList.add("hidden");
         incomingToast.classList.remove("show");
         activeInviteId = null;

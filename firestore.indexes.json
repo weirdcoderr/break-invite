@@ -9,7 +9,7 @@
           "arrayConfig": "CONTAINS"
         },
         {
-          "fieldPath": "clientTs",
+          "fieldPath": "createdAt",
           "order": "DESCENDING"
         }
       ]
@@ -23,7 +23,7 @@
           "arrayConfig": "CONTAINS"
         },
         {
-          "fieldPath": "clientTs",
+          "fieldPath": "createdAt",
           "order": "DESCENDING"
         }
       ]

@@ -66,6 +66,61 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isNotificationSourceOwned(data) {
+      return (
+          data.event == "music"
+          && exists(/databases/$(database)/documents/shared_music/$(data.sourceId))
+          && get(/databases/$(database)/documents/shared_music/$(data.sourceId)).data.fromEmail
+            == request.auth.token.email
+        )
+        || (
+          data.event == "invite"
+          && exists(/databases/$(database)/documents/break_invites/$(data.sourceId))
+          && get(/databases/$(database)/documents/break_invites/$(data.sourceId)).data.fromEmail
+            == request.auth.token.email
+        )
+        || (
+          data.event == "reply"
+          && exists(/databases/$(database)/documents/break_invites/$(data.sourceId))
+          && get(/databases/$(database)/documents/break_invites/$(data.sourceId)).data.toEmail
+            == request.auth.token.email
+          && get(/databases/$(database)/documents/break_invites/$(data.sourceId)).data.status
+            == data.sourceStatus
+        );
+    }
+
+    function isValidNotificationDelivery(data, deliveryId) {
+      return request.auth != null
+        && data.keys().hasOnly([
+          "event",
+          "fromEmail",
+          "sourceId",
+          "sourceStatus",
+          "status",
+          "updatedAt"
+        ])
+        && data.keys().hasAll(["event", "fromEmail", "sourceId", "status", "updatedAt"])
+        && data.fromEmail == request.auth.token.email
+        && data.event in ["invite", "reply", "music"]
+        && data.sourceId is string
+        && data.sourceId.matches("^[A-Za-z0-9_-]{1,64}$")
+        && (
+          (
+            data.event == "reply"
+            && data.sourceStatus in ["accepted", "wait"]
+            && deliveryId == "notify_reply_" + data.sourceId + "_" + data.sourceStatus
+          )
+          || (
+            data.event != "reply"
+            && !("sourceStatus" in data.keys())
+            && deliveryId == "notify_" + data.event + "_" + data.sourceId
+          )
+        )
+        && data.status in ["sending", "delivered", "failed"]
+        && data.updatedAt is timestamp
+        && isNotificationSourceOwned(data);
+    }
+
     match /break_invites/{inviteId} {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly([
@@ -78,8 +133,7 @@ service cloud.firestore {
           "message",
           "customMessage",
           "status",
-          "createdAt",
-          "clientTs"
+          "createdAt"
         ])
         && request.resource.data.keys().hasAll([
           "fromEmail",
@@ -91,8 +145,7 @@ service cloud.firestore {
           "message",
           "customMessage",
           "status",
-          "createdAt",
-          "clientTs"
+          "createdAt"
         ])
         && request.resource.data.status == "pending"
         && request.resource.data.fromEmail == request.auth.token.email
@@ -121,8 +174,7 @@ service cloud.firestore {
         && request.resource.data.message.size() <= 360
         && request.resource.data.customMessage is string
         && request.resource.data.customMessage.size() <= 160
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.clientTs is int;
+        && request.resource.data.createdAt == request.time;
 
       allow read: if request.auth != null
         && resource.data.participants.hasAny([request.auth.token.email]);
@@ -130,8 +182,10 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.toEmail == request.auth.token.email
         && resource.data.status == "pending"
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
-        && request.resource.data.status in ["accepted", "wait"];
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["status", "repliedAt"])
+        && request.resource.data.status in ["accepted", "wait"]
+        && request.resource.data.repliedAt == request.time;
 
       allow delete: if false;
     }
@@ -149,7 +203,6 @@ service cloud.firestore {
           "artistNames",
           "albumName",
           "imageUrl",
-          "clientTs",
           "createdAt"
         ])
         && request.resource.data.keys().hasAll([
@@ -159,7 +212,6 @@ service cloud.firestore {
           "toName",
           "participants",
           "spotifyUrl",
-          "clientTs",
           "createdAt"
         ])
         && request.resource.data.fromEmail == request.auth.token.email
@@ -201,7 +253,6 @@ service cloud.firestore {
             && request.resource.data.imageUrl.matches(
               "^https://i[.]scdn[.]co/image/[A-Za-z0-9]+$"
             )))
-        && request.resource.data.clientTs is int
         && request.resource.data.createdAt == request.time;
 
       allow read: if request.auth != null
@@ -216,6 +267,39 @@ service cloud.firestore {
       allow create, update: if gameId == "shared"
         && isWordlePlayer()
         && isValidSharedWordleGame(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    match /notification_deliveries/{deliveryId} {
+      allow get: if request.auth != null
+        && (
+          !exists(/databases/$(database)/documents/notification_deliveries/$(deliveryId))
+          || resource.data.fromEmail == request.auth.token.email
+        );
+
+      allow create: if isValidNotificationDelivery(request.resource.data, deliveryId)
+        && request.resource.data.status == "sending";
+
+      allow update: if isValidNotificationDelivery(request.resource.data, deliveryId)
+        && resource.data.fromEmail == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["status", "updatedAt"])
+        && (
+          (
+            resource.data.status == "sending"
+            && request.resource.data.status in ["delivered", "failed"]
+          )
+          || (
+            resource.data.status == "failed"
+            && request.resource.data.status == "sending"
+          )
+          || (
+            resource.data.status == "sending"
+            && request.resource.data.status == "sending"
+            && resource.data.updatedAt <= request.time - duration.value(5, "m")
+          )
+        );
 
       allow delete: if false;
     }
