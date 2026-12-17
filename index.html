@@ -2653,14 +2653,22 @@
           throw new Error("The Worker returned an invalid notification topic.");
         }
 
+        const isAndroid = /Android/i.test(navigator.userAgent);
         const instructions = document.createElement("span");
-        instructions.textContent = "This does not subscribe automatically. In the ntfy app, tap +, choose Add topic, and add this topic: ";
+        instructions.textContent = isAndroid
+          ? "Opening ntfy to add this topic. If it does not open, use the button below: "
+          : "Add this topic in the ntfy app to receive phone alerts: ";
         const topicCode = document.createElement("code");
         topicCode.textContent = topic;
         const copyButton = document.createElement("button");
         copyButton.type = "button";
         copyButton.className = "alert-pill";
         copyButton.textContent = "Copy topic";
+        const openNtfyLink = document.createElement("a");
+        openNtfyLink.className = "alert-pill";
+        openNtfyLink.href = `ntfy://ntfy.sh/${encodeURIComponent(topic)}`;
+        openNtfyLink.textContent = "Open ntfy app (Android)";
+        openNtfyLink.hidden = !isAndroid;
         const testButton = document.createElement("button");
         testButton.type = "button";
         testButton.className = "alert-pill";
@@ -2673,6 +2681,8 @@
           topicCode,
           document.createTextNode(" "),
           copyButton,
+          document.createTextNode(" "),
+          openNtfyLink,
           document.createTextNode(" "),
           testButton,
           document.createElement("br"),
@@ -2700,6 +2710,9 @@
             testButton.disabled = false;
           }
         });
+        if (isAndroid) {
+          window.location.href = openNtfyLink.href;
+        }
       } catch (error) {
         console.error("Could not load the phone notification topic:", error);
         notificationStatus.textContent = error instanceof TypeError

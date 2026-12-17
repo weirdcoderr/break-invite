@@ -43,7 +43,7 @@ Pending coffee and lunch invitations remain actionable for five minutes. Older p
 
 4. Copy the `workers.dev` URL printed by Wrangler into `NOTIFICATION_WORKER_URL` in the root `index.html`, then publish that file to GitHub Pages. Confirm `index.html` is included at the archive/repository root if deploying from a bundle.
 
-5. On each phone, install/open the ntfy app and sign in to Break Invite. Select **Set up phone alerts**, copy the displayed topic, then in ntfy tap **+ → Add topic** and paste it. The website cannot subscribe the phone app automatically. After adding it, use **Send test alert** on the website; a delivered test notification confirms the phone is subscribed and receiving alerts. Each account sees only its own topic.
+5. On Android, install/open the ntfy app and select **Set up phone alerts**; the site opens an ntfy deep link that adds the topic. On iPhone, copy the displayed topic, then in ntfy tap **+ → Add topic** and paste it. After adding it, use **Send test alert** on the website; a received test notification confirms the phone is subscribed and receiving alerts. Each account sees only its own topic.
 
 ## Spotify search and sharing
 
