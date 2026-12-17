@@ -61,9 +61,9 @@ async function createToken(email) {
     .sign(privateKey);
 }
 
-function createRequest(token, path, body) {
+function createRequest(token, path, body, method = body === undefined ? "GET" : "POST") {
   return new Request(`https://worker.test${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method,
     headers: {
       Origin: appOrigin,
       Authorization: `Bearer ${token}`,
@@ -294,6 +294,44 @@ test("returns a clear error when the user's ntfy topic is not configured", async
 
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: "Notification topic is not configured." });
+});
+
+test("sends a test alert only to the authenticated user's topic", async () => {
+  resetState();
+  const token = await createToken("nour@break.app");
+  const response = await worker.fetch(
+    createRequest(token, "/test-notification", undefined, "POST"),
+    env
+  );
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { sent: true });
+  assert.equal(notificationRequests.length, 1);
+  assert.deepEqual(JSON.parse(notificationRequests[0].init.body), {
+    topic: topics.NTFY_TOPIC_NOUR,
+    title: "Break Invite phone alert test",
+    message: "If you received this, this ntfy topic is subscribed on your device.",
+    priority: 5,
+    click: appUrl
+  });
+});
+
+test("reports ntfy failure when sending a test alert", async () => {
+  resetState();
+  ntfyStatus = 503;
+  const token = await createToken("khaled@break.app");
+  const response = await worker.fetch(
+    createRequest(token, "/test-notification", undefined, "POST"),
+    env
+  );
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { error: "Could not send the test notification." });
+  assert.equal(notificationRequests.length, 1);
+  assert.equal(
+    JSON.parse(notificationRequests[0].init.body).topic,
+    topics.NTFY_TOPIC_KHALED
+  );
 });
 
 test("rejects an invalid notification request", async () => {

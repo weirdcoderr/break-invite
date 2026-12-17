@@ -2646,32 +2646,67 @@
 
     enableNotifBtn.addEventListener("click", async () => {
       notificationStatus.replaceChildren();
+      enableNotifBtn.disabled = true;
       try {
-        if ("Notification" in window && Notification.permission === "default") {
-          await Notification.requestPermission();
-        }
         const { topic } = await callNotificationWorker("/topic");
         if (typeof topic !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(topic)) {
           throw new Error("The Worker returned an invalid notification topic.");
         }
+
+        const instructions = document.createElement("span");
+        instructions.textContent = "This does not subscribe automatically. In the ntfy app, tap +, choose Add topic, and add this topic: ";
         const topicCode = document.createElement("code");
         topicCode.textContent = topic;
-        const subscribeLink = document.createElement("a");
-        subscribeLink.href = `https://ntfy.sh/${encodeURIComponent(topic)}`;
-        subscribeLink.target = "_blank";
-        subscribeLink.rel = "noopener noreferrer";
-        subscribeLink.textContent = "Open topic";
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "alert-pill";
+        copyButton.textContent = "Copy topic";
+        const testButton = document.createElement("button");
+        testButton.type = "button";
+        testButton.className = "alert-pill";
+        testButton.textContent = "Send test alert";
+        const setupResult = document.createElement("span");
+        setupResult.setAttribute("role", "status");
+        setupResult.setAttribute("aria-live", "polite");
         notificationStatus.append(
-          document.createTextNode("Subscribe to this topic in the ntfy app for phone alerts: "),
+          instructions,
           topicCode,
           document.createTextNode(" "),
-          subscribeLink
+          copyButton,
+          document.createTextNode(" "),
+          testButton,
+          document.createElement("br"),
+          setupResult
         );
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(topic);
+            setupResult.textContent = "Topic copied. Add it in the ntfy app, then send a test alert.";
+          } catch (error) {
+            console.error("Could not copy the ntfy topic:", error);
+            setupResult.textContent = "Copy failed. Select the topic above and copy it into the ntfy app.";
+          }
+        });
+        testButton.addEventListener("click", async () => {
+          testButton.disabled = true;
+          setupResult.textContent = "Sending test alert...";
+          try {
+            await callNotificationWorker("/test-notification", { method: "POST" });
+            setupResult.textContent = "Test alert sent to ntfy. If your phone did not receive it, confirm this topic is subscribed in the ntfy app.";
+          } catch (error) {
+            console.error("Could not send the ntfy test notification:", error);
+            setupResult.textContent = `Test alert failed: ${error.message}`;
+          } finally {
+            testButton.disabled = false;
+          }
+        });
       } catch (error) {
         console.error("Could not load the phone notification topic:", error);
         notificationStatus.textContent = error instanceof TypeError
           ? "Couldn't reach the phone notification server. Check that the Cloudflare Worker is deployed and the site is online."
           : `Couldn't load your phone notification topic: ${error.message}`;
+      } finally {
+        enableNotifBtn.disabled = false;
       }
     });
 
